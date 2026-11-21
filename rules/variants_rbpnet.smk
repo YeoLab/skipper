@@ -169,6 +169,8 @@ rule score_fa:
                 {input.fa} \
                 {output.score} \
                 /tscc/lustre/ddn/scratch/${{USER}}
+            # score_fa.py reuses a cached zarr without reading the fasta, so no .fai is written (#69)
+            [ -e {output.fai} ] || python -c "import pysam; pysam.faidx('{input.fa}')"
         else
             touch {output.score}
             touch {output.fai}

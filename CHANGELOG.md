@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-11-21
+- `rules/variants_rbpnet.smk` (score_fa): write the `.fa.fai` output with pysam when `score_fa.py` skipped reading the
+  fasta. It reuses a cached zarr in Lustre scratch (left by an earlier run or a NODE_FAIL attempt), which never indexes
+  the fasta, so every such job failed with MissingOutputException (2,579 jobs in the encore_HepG2 retrain, #69).
+
 ## 2026-11-20
 - `rules/bigwig.smk` (make_unscaled_bigwig): back to `bedtools genomecov -5` (read 5' ends = truncation sites) from
   `-split` (coverage, since f8f7c84). RBPNet `prep_data.py` trains on these bigwigs; the Her 2026 models used `-5`.
