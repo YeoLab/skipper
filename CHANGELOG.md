@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-11-22
+- `rules/pe_preprocess.smk` (align_reads_encode): mem_mb 320000 -> 32000 per attempt (user request). 312.5 GiB fit only 2 of 63
+  gold nodes, so paired-end STAR jobs queued for hours; STAR on GRCh38 needs ~32 GB, and a retry doubles it.
+
 ## 2026-11-21
 - `rules/variants_rbpnet.smk` (score_fa): write the `.fa.fai` output with pysam when `score_fa.py` skipped reading the
   fasta. It reuses a cached zarr in Lustre scratch (left by an earlier run or a NODE_FAIL attempt), which never indexes

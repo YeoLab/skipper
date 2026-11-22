@@ -114,7 +114,7 @@ rule align_reads_encode:
     container:
         "docker://howardxu520/skipper:star_2.7.10b"
     resources:
-        mem_mb=lambda wildcards, attempt: 320000 * attempt,
+        mem_mb=lambda wildcards, attempt: 32000 * attempt,
         runtime=lambda wildcards, attempt: 120 * attempt
     shell:   
         "STAR "
