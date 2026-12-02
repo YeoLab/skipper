@@ -163,12 +163,15 @@ rule score_fa:
         export NUMBA_DISABLE_CACHING=1
         export NUMBA_CACHE_DIR=$(mktemp -d) # per-job: a shared numba cache gets corrupted by concurrent jobs
         export MPLCONFIGDIR=/tscc/lustre/ddn/scratch/${{USER}}
+        # score_fa.py names its zarr cache after the relative fasta path only, so run dirs need their own cache dir
+        zdir=/tscc/lustre/ddn/scratch/${{USER}}/score_fa_zarr$(pwd)
+        mkdir -p $zdir
         if [ -s {input.fa} ]; then
             python {RBPNET_PATH}/score_fa.py \
                 output/ml/rbpnet_model/{params.exp}/ \
                 {input.fa} \
                 {output.score} \
-                /tscc/lustre/ddn/scratch/${{USER}}
+                $zdir
             # score_fa.py reuses a cached zarr without reading the fasta, so no .fai is written (#69)
             [ -e {output.fai} ] || python -c "import pysam; pysam.faidx('{input.fa}')"
         else
