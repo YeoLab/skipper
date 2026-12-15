@@ -1,94 +1,89 @@
 # T2T-CHM13v2.0 test runs (skipper#71)
 
-Results from comparing skipper on T2T-CHM13v2.0 (NCBI RefSeq RS_2026_11) against hg38 (GENCODE v40, K562-expressed transcripts). Generated 2026-12-14 by `compare_runs.py` (tables below).
+Skipper on T2T-CHM13v2.0 (NCBI RefSeq RS_2026_11), compared with hg38 using skipper's standard filtered annotation (`gencode.v40.filtered.annotation`, skipper 2.0.0). Both annotations keep the best transcript per gene by curation tags (GENCODE: MANE/canonical/...; RefSeq: Select/Plus Clinical/NM-NR), so this is a like-for-like comparison. Generated 2026-12-15 by `compare_runs.py`.
 
 ## Summary
-- T2T works end to end. It gives the same top motifs as hg38 (RBFOX2 UGCAUG, CELF1 UGU-repeats), similar unique-mapping rates, and mostly the same bound genes.
-- T2T finds fewer reproducible windows than hg38 for RBFOX2: 9.8k vs 12.7k (−23%). For CELF1 the numbers are about the same (26.4k vs 27.2k).
-- The RBFOX2 gap is in exon-type windows: CDS, UTRs, lncRNA exons, and especially hg38 `EXON_MRNA`. Intron and splice-site windows are similar or higher on T2T.
-- **Keeping every NM/NR isoform didn't close the gap:** windows went from 9,757 to 9,806, with small gains in UTR5, UTR3 and CDS_START. That variant has 134k transcripts against 75k in the best-transcript build, and its partition has 17.8M windows against 17.1M.
-- **Why:** 1,721 of the 1,724 hg38 `EXON_MRNA` windows come from GENCODE `retained_intron` (and NMD/processed_transcript) isoforms over introns of coding genes. RefSeq has no retained-intron transcripts, so those windows count as intronic or splice-site windows on T2T. More RefSeq isoforms can't add them back.
-- The remaining CDS/UTR/lncRNA deficit is untested. The likely cause is the different partition: GENCODE was K562-expression-filtered, RefSeq wasn't. That changes the composition of each feature-type bin that skipper models against.
-- The large CELF1 drop from the original 2025revision run (48.9k) to 27.2k comes from code differences between `dev` and `main`, not from T2T.
-- `run_homer` fails in all runs on this cluster (#72, an environment issue). De novo motif files are still written.
-
-## Recommendation
-Keep the best-transcript RefSeq build (the default). The all-NM/NR variant adds 59k transcripts for 0.5% more windows. Recovering retained-intron signal would need GENCODE-style isoforms, which this RefSeq release doesn't have.
+- **CELF1 (ENCORE2, input overdispersion mode): T2T matches hg38.** 26,419 vs 26,975 reproducible windows, the same feature-type profile, the same top motif (UGUGUGU), and 4,790 of 5,816 bound genes shared.
+- **RBFOX2 (ENCODE3, clip overdispersion mode): T2T finds 45% fewer windows.** 9,757 vs 17,789. The drop is spread evenly across every feature type, introns included, so it isn't an annotation-category effect. The top motif (UGCAUG) and the unique-mapping rates are the same.
+- The RBFOX2 drop already appears in the tested windows (IP1 75k vs 127k, IP2 49k vs 82k), before enrichment is called.
+- **rDNA reads:** in hg38, 34% of the RBFOX2 input reads and 12–15% of IP reads land on the chr21 rDNA copies (chr21 < 9 Mb). On T2T the rDNA arrays are multi-copy, so those reads are multimappers and get dropped (0%). That is why the T2T input has 40% fewer counted reads.
+- **The rDNA difference alone doesn't explain RBFOX2.** CELF1's hg38 input has even more rDNA (46–48%), and CELF1 matches. What's left is the RBFOX2-specific setup (ENCODE3 paired-end, single input, `clip` overdispersion mode). Untested.
+- T2T calls more pseudogene and small-RNA exon windows (CELF1 EXON_PSEUDO 203 vs 23). RefSeq annotates more pseudogenes with exons, plus tRNAs.
+- `run_homer` fails in every run on this cluster (#72, an environment issue). The de novo motif files are still written.
 
 ## Runs
-| label | genome / annotation | code | workdir |
-|---|---|---|---|
-| hg38_main | GRCh38, GENCODE v40 K562 gt1 | `main` | `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_main_control/` |
-| T2T_best | CHM13v2.0, RefSeq best transcript per gene | `main` + #71 | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/` |
-| T2T_allNMNR | CHM13v2.0, RefSeq all NM/NR isoforms (`gff_transcript_quality_filter.R ... all_nmnr`) | `main` + #71 | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_allnmnr/` |
+| label | genome / annotation | workdir |
+|---|---|---|
+| hg38_filtered | GRCh38, skipper 2.0.0 `gencode.v40.filtered.annotation` (tag-based best transcript), encode3 blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_filtered_control/` |
+| T2T | CHM13v2.0, RefSeq best transcript per gene (`gff_transcript_quality_filter.R refseq`), no blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/` |
 
-Configs: `tools/t2t/test_configs/`. T2T has no blacklist, repeats or gene sets; hg38_main uses the encode3 blacklist. Unique mapping is listed per library (IN, IP1, IP2...).
+Both use `main` + #71 code. Configs are in `tools/t2t/test_configs/{hg38_filtered,RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}/`. Unique mapping is listed per library (IN, IP...).
 
-Partition windows by `feature_type_top` (T2T best / all NM/NR): EXON_MRNA 1,861 / 13,802; UTR5 59k / 90k; UTR3 357k / 391k; CDS_START 20k / 29k; INTRON 13.55M / 14.14M; total 17.07M / 17.84M.
+Partition windows by `feature_type_top` (hg38_filtered / T2T): INTRON 12.95M / 13.55M; CDS 367k / 399k; UTR3 333k / 357k; UTR5 53k / 59k; EXON_LNCRNA 256k / 427k; EXON_PSEUDO 122k / 243k; EXON_SMALL 14k / 22k; EXON_MRNA 17.6k / 1.9k; total 15.92M / 17.07M.
 
 ## Reproducible windows
 
 ### RBFOX2_K562_ENCSR756CKJ
 
-| feature_type_top | hg38_main | T2T_best | T2T_allNMNR |
-|---|---|---|---|
-| INTRON | 4,891 | 4,451 | 4,190 |
-| EXON_MRNA | 1,724 | 1 | 55 |
-| CDS | 997 | 662 | 677 |
-| UTR3 | 963 | 533 | 603 |
-| SS5_PROX | 921 | 978 | 986 |
-| SS3_PROX | 619 | 761 | 731 |
-| SS5_ADJ | 581 | 618 | 649 |
-| EXON_LNCRNA | 476 | 174 | 172 |
-| SSB_PROX | 427 | 584 | 623 |
-| UTR5 | 416 | 119 | 209 |
-| SS3_ADJ | 383 | 524 | 528 |
-| CDS_STOP | 102 | 42 | 56 |
-| SSB_ADJ | 85 | 111 | 101 |
-| CDS_START | 73 | 26 | 42 |
-| EXON_SMALL | 16 | 56 | 62 |
-| EXON_PSEUDO | 14 | 103 | 109 |
-| PRIMIRNA | 3 | 14 | 13 |
-| **total** | 12,691 | 9,757 | 9,806 |
+| feature_type_top | hg38_filtered | T2T |
+|---|---|---|
+| INTRON | 7,397 | 4,451 |
+| CDS | 1,779 | 662 |
+| SS5_PROX | 1,723 | 978 |
+| SS3_PROX | 1,349 | 761 |
+| SS5_ADJ | 1,211 | 618 |
+| SSB_PROX | 1,066 | 584 |
+| SS3_ADJ | 1,020 | 524 |
+| UTR3 | 962 | 533 |
+| UTR5 | 336 | 119 |
+| EXON_LNCRNA | 286 | 174 |
+| SSB_ADJ | 213 | 111 |
+| EXON_PSEUDO | 130 | 103 |
+| CDS_START | 108 | 26 |
+| CDS_STOP | 67 | 42 |
+| EXON_SMALL | 52 | 56 |
+| EXON_MRNA | 46 | 1 |
+| PRIMIRNA | 44 | 14 |
+| **total** | 17,789 | 9,757 |
 
-| | hg38_main | T2T_best | T2T_allNMNR |
-|---|---|---|---|
-| bound genes | 2,347 | 2,086 | 2,109 |
-| genes shared with hg38_main | 2,347 | 1,625 | 1,646 |
-| top de novo motifs | 1-TGCATGY 1-TGCATGCG 1-TGCATG | 1-TGCATGY 1-TGCATGYDH 1-TGCATG | 1-TGCATGYWY 1-TGCATGY 1-TGCATG |
-| unique mapping | 23.74%, 53.73%, 50.32% | 23.52%, 53.27%, 50.04% | 23.52%, 53.27%, 50.04% |
+| | hg38_filtered | T2T |
+|---|---|---|
+| bound genes | 3,061 | 2,086 |
+| genes shared with hg38_filtered | 3,061 | 1,751 |
+| top de novo motifs | 1-TGCATGYDT 1-TGCATGY 1-TGCATGYK | 1-TGCATGY 1-TGCATGYDH 1-TGCATG |
+| unique mapping | 23.74%, 53.73%, 50.32% | 23.52%, 53.27%, 50.04% |
 
 ### CELF1_K562_5041
 
-| feature_type_top | hg38_main | T2T_best |
+| feature_type_top | hg38_filtered | T2T |
 |---|---|---|
-| INTRON | 16,476 | 16,730 |
-| UTR3 | 5,688 | 5,516 |
-| SS5_PROX | 1,091 | 1,089 |
-| SS3_PROX | 899 | 982 |
-| EXON_MRNA | 865 | 20 |
-| EXON_LNCRNA | 581 | 419 |
-| SS5_ADJ | 441 | 406 |
-| SS3_ADJ | 284 | 281 |
-| SSB_PROX | 256 | 283 |
-| UTR5 | 244 | 109 |
-| CDS | 241 | 204 |
-| CDS_STOP | 106 | 61 |
-| PRIMIRNA | 28 | 40 |
-| CDS_START | 16 | 8 |
-| EXON_SMALL | 9 | 55 |
-| SSB_ADJ | 8 | 13 |
-| EXON_PSEUDO | 5 | 203 |
-| **total** | 27,238 | 26,419 |
+| INTRON | 17,396 | 16,730 |
+| UTR3 | 5,479 | 5,516 |
+| SS5_PROX | 1,112 | 1,089 |
+| SS3_PROX | 983 | 982 |
+| SS5_ADJ | 425 | 406 |
+| EXON_LNCRNA | 394 | 419 |
+| SS3_ADJ | 294 | 281 |
+| SSB_PROX | 283 | 283 |
+| CDS | 230 | 204 |
+| UTR5 | 131 | 109 |
+| CDS_STOP | 65 | 61 |
+| PRIMIRNA | 60 | 40 |
+| EXON_MRNA | 54 | 20 |
+| EXON_SMALL | 24 | 55 |
+| EXON_PSEUDO | 23 | 203 |
+| CDS_START | 12 | 8 |
+| SSB_ADJ | 10 | 13 |
+| **total** | 26,975 | 26,419 |
 
-| | hg38_main | T2T_best |
+| | hg38_filtered | T2T |
 |---|---|---|
-| bound genes | 5,482 | 5,942 |
-| genes shared with hg38_main | 5,482 | 4,594 |
-| top de novo motifs | 1-TGTGTGT 1-TGTGCGTGT 2-TVTGTGTGT | 1-TGTGTGTGT 1-TRTRTGT 2-YGYGYGTGT |
+| bound genes | 5,816 | 5,942 |
+| genes shared with hg38_filtered | 5,816 | 4,790 |
+| top de novo motifs | 1-TGTGTGTGT 2-TGTGTGTGT 1-TGTGTGT | 1-TGTGTGTGT 1-TRTRTGT 2-YGYGYGTGT |
 | unique mapping | 17.71%, 18.68%, 41.90%, 44.68% | 19.64%, 20.66%, 41.84%, 44.64% |
 
 ## Reproduce
 ```
-python3 docs/t2t/compare_runs.py RBFOX2_K562_ENCSR756CKJ hg38_main=<workdir> T2T_best=<workdir> T2T_allNMNR=<workdir>
+python3 docs/t2t/compare_runs.py RBFOX2_K562_ENCSR756CKJ hg38_filtered=<workdir> T2T=<workdir>
 ```

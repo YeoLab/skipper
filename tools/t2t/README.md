@@ -62,6 +62,3 @@ Result: 58,611 genes and 75,139 transcripts. It matches skipper `annotations/ref
 
 ## STAR index (`star_2.7.11b_RS2026_11_sjdb/`)
 `sbatch build_star.sh` (16 cores, 96 GB; took 29 min on 2026-12-14). It uses STAR 2.7.11b from skipper's `rules/envs/star.yaml` conda env. Splice junctions come from the full NCBI GTF (all transcripts, like the hg38 GENCODE indices) with chr names, minus transcripts NCBI notes as frameshifted or with transcription discrepancies (122 IDs, 123 transcripts). Result: 346,761 junctions. Because it is pre-built, skipper's `run_star_genome_generate` rule doesn't run.
-
-## Variant: all NM/NR isoforms (`skipper_allNMNR/`, `CHM13v2.0_RS2026_11.allNMNR.filtered.gff3.gz`)
-`sbatch build_allnmnr.sh` runs the converter with the 5th argument `all_nmnr`, so every NM/NR transcript ties for best. Genes without NM/NR keep the default selection. Result: 58,611 genes and 134,252 transcripts (94,983 NM/NR), and 17,843,280 windows. It took 42 min. The RBFOX2 test found almost no change (9,806 vs 9,757 windows). See skipper `docs/t2t/README.md`. Not recommended.

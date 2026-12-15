@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15
+- Deleted the hg38 control runs that used the K562 expression-filtered `gencode.v40.annotation.k562_totalrna.gt1` (wrong control; `skipper_hg38_main_control/`), the all-NM/NR RBFOX2 run (`skipper_t2t_allnmnr/`), and the all-NM/NR T2T annotation (`T2T/skipper_allNMNR/`, `*.allNMNR.filtered.gff3.gz`). Removed their configs (`tools/t2t/test_configs/{hg38_control,allNMNR}/`), `tools/t2t/build_allnmnr.sh`, and the variant section of `tools/t2t/README.md`. The `all_nmnr` converter option is still in `gff_transcript_quality_filter.R`. The earlier entries comparing against gt1 are superseded.
+- `tools/t2t/test_configs/hg38_filtered/`, `docs/t2t/README.md`: like-for-like control with the skipper 2.0.0 `gencode.v40.filtered.annotation` (tag-based best transcript). Reproducible windows, hg38_filtered vs T2T: CELF1 26,975 vs 26,419 (match); RBFOX2 17,789 vs 9,757 (−45%, uniform across feature types, already present in the tested windows). The hg38 input has 34–48% of reads on the chr21 rDNA copies (0% on T2T), but CELF1 has that too and matches, so the RBFOX2 gap is unexplained.
+
 ## 2026-12-14 (all NM/NR isoform test)
 - `gff_utils/gff_transcript_quality_filter.R`: optional 5th argument for `refseq` mode: `best` (default, unchanged) or `all_nmnr`, which keeps every NM/NR isoform (134,252 transcripts vs 75,139).
 - `tools/t2t/build_allnmnr.sh`, `tools/t2t/test_configs/allNMNR/RBFOX2_K562_ENCSR756CKJ/`, `tools/t2t/README.md`: builds the variant GFF and partition (17,843,280 windows) and the RBFOX2 rerun config.

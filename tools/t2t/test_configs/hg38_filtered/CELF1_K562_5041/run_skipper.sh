@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=skipper_t2t
+#SBATCH --job-name=hg38filt_CELF1
 #SBATCH --partition=condo
 #SBATCH --qos=condo
 #SBATCH --account=csd792
