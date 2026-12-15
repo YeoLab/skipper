@@ -16,7 +16,8 @@ done
 (cd ncbi && grep -E "  \./(${ASM}_genomic\.(fna|gtf|gff)\.gz|${ASM}_assembly_report\.txt)$" md5checksums.txt | sed 's#  \./#  #' | md5sum -c -)
 
 # Genome with UCSC-style names (assembly report col 7 RefSeq accession -> col 10 UCSC name).
-awk -F'\t' '!/^#/ && $7!="na" {print $7"\t"$10}' ncbi/${ASM}_assembly_report.txt > ${PREFIX}.refseq_to_ucsc.tsv
+# The report has CRLF line endings; strip the CR so it doesn't end up in chromosome names.
+awk -F'\t' '{sub(/\r$/, "")} !/^#/ && $7!="na" {print $7"\t"$10}' ncbi/${ASM}_assembly_report.txt > ${PREFIX}.refseq_to_ucsc.tsv
 zcat ncbi/${ASM}_genomic.fna.gz \
     | awk -F'\t' 'NR==FNR {m[$1]=$2; next} /^>/ {id=substr($1,2); sub(/ .*/,"",id); print ">"m[id]; next} {print}' ${PREFIX}.refseq_to_ucsc.tsv - \
     > ${PREFIX}.fa

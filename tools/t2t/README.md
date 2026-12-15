@@ -64,4 +64,14 @@ Result: 58,611 genes and 75,139 transcripts. It matches skipper `annotations/ref
 `sbatch build_star.sh` (16 cores, 96 GB; took 29 min on 2026-12-14). It uses STAR 2.7.11b from skipper's `rules/envs/star.yaml` conda env. Splice junctions come from the full NCBI GTF (all transcripts, like the hg38 GENCODE indices) with chr names, minus transcripts NCBI notes as frameshifted or with transcription discrepancies (122 IDs, 123 transcripts). Result: 346,761 junctions. Because it is pre-built, skipper's `run_star_genome_generate` rule doesn't run.
 
 ## hg38 control blacklist (`hg38_control/`)
-`encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed` combines the ENCODE3 eCLIP blacklist with every `gencode.v40.filtered` partition window in the GRCh38 chr21 rDNA copies (chr21:8.19–8.46 Mb, 1,142 windows), from skipper `tools/t2t/make_hg38_rdna_blacklist.sh`. GRCh38 collects uniquely mapped rRNA reads there, while T2T drops them as multimappers (full rDNA arrays). It's used only for the hg38 side of the comparison. See skipper `docs/t2t/README.md`.
+`encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed` combines the ENCODE3 eCLIP blacklist with every `gencode.v40.filtered` partition window in the GRCh38 collapsed rDNA arrays: the chr21 45S units (chr21:8.19–8.46 Mb, 1,142 windows) and the chr1 5S cluster RNA5S1–17 (chr1:228.60–228.65 Mb, 36 windows). It comes from skipper `tools/t2t/make_hg38_rdna_blacklist.sh`. GRCh38 collects rRNA multimappers there (STAR keeps one random alignment per read). T2T leaves those reads unmapped: with ~210 rDNA copies they exceed STAR's 100-loci limit. It's used only for the hg38 side of the comparison. See skipper `docs/t2t/README.md`.
+
+## T2T blacklist (`skipper/CHM13v2.0_RS2026_11.filtered.blacklist.bed`)
+This is the T2T counterpart of the hg38 control blacklist: the same sequence is blacklisted in both genomes. It comes from skipper `tools/t2t/make_t2t_blacklist.sh` (env `~/miniconda3/envs/liftover`: UCSC liftOver + bedtools). It contains:
+- the ENCODE3 eCLIP blacklist lifted with `chain/hg38ToHs1.over.chain.gz`, as T2T windows that are at least 60% lifted sequence (7,930 windows);
+- the T2T 45S rDNA arrays (chr13/14/15/21/22) and the 5S array (chr1), plus the hg38 rDNA regions lifted (21,212 windows).
+
+29,142 windows in total. Skipper matches these exactly against `skipper/*.tiled_partition.bed.gz`, so rebuild the blacklist whenever the partition changes. UCSC chains (`chain/`): `hs1ToHg38.over.chain.gz` and `hg38ToHs1.over.chain.gz` from hgdownload.soe.ucsc.edu (hs1 = CHM13v2.0 with chr names).
+
+## Fix 2026-12-15: CR in chromosome names
+The NCBI assembly report has CRLF line endings, so `refseq_to_ucsc.tsv` (and from it the FASTA headers and `*.star.gtf` seqnames) carried a trailing `\r`. samtools and STAR treat it as whitespace: the `.fai`, the STAR index (`chrName.txt`; all 346,761 junctions on clean names), the partition and the region BEDs were clean, so no results changed. `build.sh` now strips the CR. The map, the FASTA headers, the `.fai` and the GTF were cleaned in place with their mtimes kept, so Snakemake doesn't rebuild anything.

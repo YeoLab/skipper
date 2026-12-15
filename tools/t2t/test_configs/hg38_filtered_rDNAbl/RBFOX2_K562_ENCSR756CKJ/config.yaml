@@ -7,8 +7,9 @@ TOOL_DIR: /tscc/projects/ps-yeolab3/bay001/codebase/skipper/tools
 GFF: /tscc/projects/ps-yeolab4/software/skipper/2.0.0/bin/skipper/annotations/gencode.v40.filtered.annotation.gff3.gz
 GENOME: /tscc/projects/ps-yeolab4/genomes/GRCh38/chromosomes/GRCh38_no_alt_analysis_set_GCA_000001405.15.fasta
 ACCESSION_RANKINGS: /tscc/projects/ps-yeolab4/software/skipper/2.0.0/bin/skipper/annotations/accession_type_ranking.txt
-# BLACKLIST = ENCODE3 eCLIP blacklist + chr21 rDNA windows (tools/t2t/make_hg38_rdna_blacklist.sh). GRCh38's chr21 rDNA copies
-# collect uniquely mapped rRNA reads that T2T drops as multimappers; blacklisting them makes hg38 comparable to T2T.
+# BLACKLIST = ENCODE3 eCLIP blacklist + rDNA windows (chr21 45S, chr1 5S) (tools/t2t/make_hg38_rdna_blacklist.sh). GRCh38's few rDNA copies
+# collect rRNA reads (multimappers over <=100 loci; STAR keeps one random copy). On T2T the same reads hit many more copies
+# (45S ~210, 5S 90), exceed --winAnchorMultimapNmax 100 and stay unmapped. Blacklisting them makes hg38 comparable to T2T.
 BLACKLIST: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_control/encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed
 PARTITION: /tscc/projects/ps-yeolab4/software/skipper/2.0.0/bin/skipper/annotations/gencode.v40.filtered.annotation.tiled_partition.bed.gz
 FEATURE_ANNOTATIONS: /tscc/projects/ps-yeolab4/software/skipper/2.0.0/bin/skipper/annotations/gencode.v40.filtered.annotation.tiled_partition.features.tsv.gz

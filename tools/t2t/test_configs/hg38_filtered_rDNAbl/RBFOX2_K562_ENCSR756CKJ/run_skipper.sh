@@ -8,7 +8,7 @@
 #SBATCH --time=48:00:00
 #SBATCH --output=driver.%j.out
 # Snakemake driver; submits rule jobs to Slurm. Run from this directory: sbatch run_skipper.sh [targets] (default: all)
-# This rerun copied skipper_hg38_filtered_control and was submitted as: sbatch run_skipper.sh all -R call_enriched_windows
+# This rerun copied the unblacklisted workdir and was submitted as: sbatch run_skipper.sh all -R call_enriched_windows
 R=/tscc/projects/ps-yeolab3/bay001/codebase/skipper
 module load singularitypro
 module unload nodejs galyleo python3essential 2>/dev/null

@@ -18,16 +18,15 @@ Branch `issue71-t2t-annotations` (off `main`), working on #71: T2T-CHM13v2.0 sup
 - Index: `T2T/star_2.7.11b_RS2026_11_sjdb/` (`tools/t2t/build_star.sh`).
 - Test runs: `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/{RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}`, configs copied to `tools/t2t/test_configs/`.
 - Control = hg38 + skipper 2.0.0 `gencode.v40.filtered.annotation` (tag-based best transcript, like T2T): `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_filtered_control/`, configs `tools/t2t/test_configs/hg38_filtered/`. The earlier gt1 (expression-filtered) control and the all-NM/NR test were deleted 2026-12-15 as wrong comparisons.
-- Decisions (2026-12-15): ENCODE3 PE (RBFOX2) uses `OVERDISPERSION_MODE: clip` (single input); hg38 comparison runs blacklist the chr21 rDNA windows (`tools/t2t/make_hg38_rdna_blacklist.sh`). Both are commented in the configs and in `docs/t2t/README.md`.
-- Windows (hg38_filtered / + rDNA blacklist / T2T): RBFOX2 17,789 / 11,532 / 9,757; CELF1 26,975 / 25,717 / 26,419. rDNA explains most of the RBFOX2 gap (45% → 15%). rDNA-blacklisted runs: `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_filtered_rdnabl/`.
-- Remaining RBFOX2 15%: the clip overdispersion fit (`fit_clip_betabinom.R`) ignores BLACKLIST, T2T has no ENCODE3 blacklist, and there are genome/annotation differences. Not investigated.
+- Decisions (2026-12-15): ENCODE3 PE uses `OVERDISPERSION_MODE: clip`. Blacklist the same sequence on both genomes: hg38 = ENCODE3 + collapsed rDNA (chr21 45S, chr1 5S); T2T = lifted ENCODE3 (≥60% of window) + T2T rDNA arrays + lifted hg38 rDNA. The blacklists must not remove real snoRNA/scaRNA binding (DKC1 check). See `docs/t2t/README.md`.
+- Goal: `docs/t2t/similarity.py` > 0.90 for identically sourced datasets. Now (hg38_rDNAbl vs T2T_bl): RBFOX2 0.861, CELF1 0.856. DKC1 blacklist reruns pending (jobs 14909049 hg38, 14909077 T2T).
+- Workdirs: `/tscc/lustre/ddn/scratch/bay001/{skipper_hg38_filtered_control,skipper_hg38_filtered_rdnabl,skipper_t2t_test,skipper_t2t_bl}/`.
 - `run_homer` fails in all runs: #72.
 
 ## Next steps
-1. Optional: apply BLACKLIST in `fit_clip_betabinom.R` too, and/or build a T2T eCLIP blacklist, then recheck RBFOX2.
-2. Fix #72 (unload globus or pin perl in the HOMER env).
-3. T2T repeats (REPEAT_TABLE/BED).
-4. PR `issue71-t2t-annotations` to `main`.
+1. Add chrM (rCRS NC_012920.1 + its RefSeq annotation) to the T2T reference: FASTA, map, converter GFF, partition, STAR index, blacklist. Then rerun the T2T datasets from alignment. On hg38, chrM is 15–26% of tested input in GC bins 0.36–0.45, where the backgrounds still differ. On T2T those reads land on MTRNR2L NUMTs.
+2. Rerun the RBFOX2/CELF1 T2T_bl runs with the current blacklist (60%-of-window rule).
+3. Fix #72. T2T repeats (REPEAT_TABLE/BED). PR to `main`.
 
 ## Gotchas
 - NCBI vs JHU LiftOn v5.31 comparison (2026-12-14): neither has UTR features (derive both); derived UTRs agree for 99.5% (5') / 99.2% (3') of 62,872 shared coding transcripts. NCBI has ~7.2k more NM transcripts (newer RefSeq than LiftOn's r110). JHU uses `chr` names but `lnc_RNA`/`primary_transcript` spellings and 17 genes without a biotype; NCBI uses `NC_` names. Neither has chrM. Sticking with NCBI unless decided otherwise.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 (DKC1, blacklists on both genomes, similarity metric)
+- `docs/t2t/similarity.py`: coordinate-level similarity (T2T windows lifted to hg38, strand-aware overlap; similarity = min of the two recalls). Target for #71: > 0.90.
+- `tools/t2t/make_hg38_rdna_blacklist.sh`: added the chr1 5S rDNA cluster (RNA5S1-17; 632k RBFOX2 input reads on hg38, 2.7k on T2T with 90 copies). Corrected the mechanism in the comments: hg38 rRNA reads are multimappers (≤100 loci) that STAR places randomly and skipper counts; on T2T they exceed `--winAnchorMultimapNmax 100` and stay unmapped. Rebuilt in place, so earlier rDNAbl results used the 45S-only version (RBFOX2 11,532 → 8,248 windows with 5S).
+- `tools/t2t/make_t2t_blacklist.sh`: T2T blacklist = ENCODE3 lifted (≥60% of a T2T window) + T2T 45S/5S arrays + hg38 rDNA lifted; 29,142 windows (`T2T/skipper/CHM13v2.0_RS2026_11.filtered.blacklist.bed`). The 60%-of-window rule keeps the DKC1-bound SNORD91B.
+- Similarity (hg38_rDNAbl vs T2T_bl): RBFOX2 0.861, CELF1 0.856 (from 0.495 / 0.829). The remaining background difference is chrM: hg38 counts mito reads, while T2T (no chrM) puts them on MTRNR2L NUMTs.
+- DKC1_HepG2_ENCSR301TFY (`tools/t2t/test_configs/{.,hg38_filtered,hg38_filtered_rDNAbl,t2t_bl}/`): 1,107 hg38 vs 1,440 T2T windows unblacklisted (similarity 0.716). The rDNA blacklists remove none of the original hg38 DKC1 windows. ENCODE3 removes the same snoRNA/scaRNA windows on both genomes.
+- `tools/t2t/build.sh`, `T2T/README.md`: strip CR from the NCBI assembly report (chromosome names in the map/FASTA headers/STAR GTF had a trailing `\r`; no results affected). Files cleaned in place with mtimes kept.
+- `docs/t2t/README.md`: rewritten (decisions, rDNA hg38 vs T2T incl. 5S, similarity steps, chrM).
+
 ## 2026-12-15 (rDNA blacklist)
 - `tools/t2t/make_hg38_rdna_blacklist.sh`: ENCODE3 blacklist + `gencode.v40.filtered` partition windows in the chr21 rDNA copies (chr21:8.19–8.46 Mb, 1,142 windows) → `T2T/hg38_control/encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed`. Comments record the rationale (uniquely mapped rRNA reads on hg38, multimappers on T2T) and the exact-match blacklist behavior.
 - `tools/t2t/test_configs/hg38_filtered_rDNAbl/`: hg38 reruns from `call_enriched_windows` with that blacklist. RBFOX2 17,789 → 11,532 windows (T2T 9,757, gap 45% → 15%). CELF1 26,975 → 25,717 (T2T 26,419).
