@@ -15,6 +15,8 @@ STAR_DIR: /tscc/projects/ps-yeolab4/software/eclip/0.7.1/examples/inputs/star_2_
 protocol: ENCODE3
 UMI_SIZE: 10
 INFORMATIVE_READ: 2
+# ENCODE3 paired-end eCLIP has a single size-matched input, so overdispersion is fit between the two CLIP
+# replicates (clip mode). Required for ENCODE3 PE; do not switch to input mode (decision 2026-12-15, skipper#71).
 OVERDISPERSION_MODE: clip
 GINI_CUTOFF: 0.9
 NORMALIZATION_MODE: new

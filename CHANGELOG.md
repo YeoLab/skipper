@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 (rDNA blacklist)
+- `tools/t2t/make_hg38_rdna_blacklist.sh`: ENCODE3 blacklist + `gencode.v40.filtered` partition windows in the chr21 rDNA copies (chr21:8.19–8.46 Mb, 1,142 windows) → `T2T/hg38_control/encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed`. Comments record the rationale (uniquely mapped rRNA reads on hg38, multimappers on T2T) and the exact-match blacklist behavior.
+- `tools/t2t/test_configs/hg38_filtered_rDNAbl/`: hg38 reruns from `call_enriched_windows` with that blacklist. RBFOX2 17,789 → 11,532 windows (T2T 9,757, gap 45% → 15%). CELF1 26,975 → 25,717 (T2T 26,419).
+- RBFOX2 configs (T2T, hg38_filtered, hg38_filtered_rDNAbl): comment recording that ENCODE3 PE (single input) must use `OVERDISPERSION_MODE: clip`.
+- `docs/t2t/README.md`: Decisions section + three-way comparison. `tools/t2t/README.md`: hg38 control blacklist section.
+
 ## 2026-12-15
 - Deleted the hg38 control runs that used the K562 expression-filtered `gencode.v40.annotation.k562_totalrna.gt1` (wrong control; `skipper_hg38_main_control/`), the all-NM/NR RBFOX2 run (`skipper_t2t_allnmnr/`), and the all-NM/NR T2T annotation (`T2T/skipper_allNMNR/`, `*.allNMNR.filtered.gff3.gz`). Removed their configs (`tools/t2t/test_configs/{hg38_control,allNMNR}/`), `tools/t2t/build_allnmnr.sh`, and the variant section of `tools/t2t/README.md`. The `all_nmnr` converter option is still in `gff_transcript_quality_filter.R`. The earlier entries comparing against gt1 are superseded.
 - `tools/t2t/test_configs/hg38_filtered/`, `docs/t2t/README.md`: like-for-like control with the skipper 2.0.0 `gencode.v40.filtered.annotation` (tag-based best transcript). Reproducible windows, hg38_filtered vs T2T: CELF1 26,975 vs 26,419 (match); RBFOX2 17,789 vs 9,757 (−45%, uniform across feature types, already present in the tested windows). The hg38 input has 34–48% of reads on the chr21 rDNA copies (0% on T2T), but CELF1 has that too and matches, so the RBFOX2 gap is unexplained.

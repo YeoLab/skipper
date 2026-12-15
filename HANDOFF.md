@@ -18,14 +18,15 @@ Branch `issue71-t2t-annotations` (off `main`), working on #71: T2T-CHM13v2.0 sup
 - Index: `T2T/star_2.7.11b_RS2026_11_sjdb/` (`tools/t2t/build_star.sh`).
 - Test runs: `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/{RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}`, configs copied to `tools/t2t/test_configs/`.
 - Control = hg38 + skipper 2.0.0 `gencode.v40.filtered.annotation` (tag-based best transcript, like T2T): `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_filtered_control/`, configs `tools/t2t/test_configs/hg38_filtered/`. The earlier gt1 (expression-filtered) control and the all-NM/NR test were deleted 2026-12-15 as wrong comparisons.
-- Windows (hg38_filtered vs T2T): CELF1 26,975 vs 26,419 (match); RBFOX2 17,789 vs 9,757 (−45%, uniform across feature types, already in tested windows). Motifs and mapping agree. Write-up: `docs/t2t/README.md`.
-- hg38 input has 34–48% of reads on chr21 rDNA (chr21 < 9 Mb); 0% on T2T (multimappers). CELF1 has it too and matches, so the RBFOX2 gap is unexplained (suspects: ENCODE3 PE / `clip` overdispersion mode).
+- Decisions (2026-12-15): ENCODE3 PE (RBFOX2) uses `OVERDISPERSION_MODE: clip` (single input); hg38 comparison runs blacklist the chr21 rDNA windows (`tools/t2t/make_hg38_rdna_blacklist.sh`). Both are commented in the configs and in `docs/t2t/README.md`.
+- Windows (hg38_filtered / + rDNA blacklist / T2T): RBFOX2 17,789 / 11,532 / 9,757; CELF1 26,975 / 25,717 / 26,419. rDNA explains most of the RBFOX2 gap (45% → 15%). rDNA-blacklisted runs: `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_filtered_rdnabl/`.
+- Remaining RBFOX2 15%: the clip overdispersion fit (`fit_clip_betabinom.R`) ignores BLACKLIST, T2T has no ENCODE3 blacklist, and there are genome/annotation differences. Not investigated.
 - `run_homer` fails in all runs: #72.
 
 ## Next steps
-1. Diagnose the RBFOX2 gap: e.g. hg38 RBFOX2 with chr21 rDNA blacklisted, and/or both genomes with OVERDISPERSION_MODE input; compare the clip model coefficients.
+1. Optional: apply BLACKLIST in `fit_clip_betabinom.R` too, and/or build a T2T eCLIP blacklist, then recheck RBFOX2.
 2. Fix #72 (unload globus or pin perl in the HOMER env).
-3. T2T repeats (REPEAT_TABLE/BED) and blacklist (an rDNA blacklist matters on hg38, not T2T).
+3. T2T repeats (REPEAT_TABLE/BED).
 4. PR `issue71-t2t-annotations` to `main`.
 
 ## Gotchas
