@@ -17,12 +17,14 @@ Branch `issue71-t2t-annotations` (off `main`), working on #71: T2T-CHM13v2.0 sup
 ## STAR + test runs (done 2026-12-14)
 - Index: `T2T/star_2.7.11b_RS2026_11_sjdb/` (`tools/t2t/build_star.sh`).
 - Test runs: `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/{RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}`, configs copied to `tools/t2t/test_configs/`.
-- vs hg38: windows 83% (RBFOX2) and 54% (CELF1); bound genes shared 63% and 70%; unique-mapping rates the same; top motifs recovered.
-- The window drop isn't explained yet. The hg38 runs used dev code and a K562-expression-filtered GENCODE v40 GFF with all expressed isoforms. T2T uses `main` code with the best RefSeq transcript per gene. A hg38 run on `main` with the same datasets would separate the genome effect from the code and annotation effects.
+- hg38 control (main code, original inputs): `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_main_control/`, configs in `tools/t2t/test_configs/hg38_control/`.
+- Reproducible windows (dev hg38 / main hg38 / main T2T): RBFOX2 11,728 / 12,691 / 9,757; CELF1 48,917 / 27,238 / 26,419. The CELF1 drop is code, not T2T.
+- RBFOX2 T2T loss is in exonic windows (EXON_MRNA 1,724 to 1, CDS, UTRs), consistent with the RefSeq best-transcript partition having fewer isoforms than GENCODE gt1. Intronic and splice-site windows hold up. Motifs, mapping rates and most genes agree.
+- `run_homer` fails in all runs: #72 (globus Perl 5.44 on PATH).
 
 ## Next steps
-1. Control run: hg38 + `main` code for the same two datasets.
-2. Fix `run_homer` on `main` (HOMER 5.1 bioconda broken; dev uses `docker://howardxu520/skipper:Homer_4.11`). Separate issue.
+1. Decide whether the T2T partition should keep more isoforms (e.g. all NM/NR, not only Select) to recover exonic windows; rebuild and rerun RBFOX2 if so.
+2. Fix #72 (unload globus or pin perl in the HOMER env).
 3. T2T repeats (REPEAT_TABLE/BED) and blacklist.
 4. PR `issue71-t2t-annotations` to `main`.
 
