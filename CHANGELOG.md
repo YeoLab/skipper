@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 (all NM/NR isoform test)
+- `gff_utils/gff_transcript_quality_filter.R`: optional 5th argument for `refseq` mode: `best` (default, unchanged) or `all_nmnr`, which keeps every NM/NR isoform (134,252 transcripts vs 75,139).
+- `tools/t2t/build_allnmnr.sh`, `tools/t2t/test_configs/allNMNR/RBFOX2_K562_ENCSR756CKJ/`, `tools/t2t/README.md`: builds the variant GFF and partition (17,843,280 windows) and the RBFOX2 rerun config.
+- `docs/t2t/{README.md,compare_runs.py}`: three-way comparison (hg38 main / T2T best / T2T all NM/NR). RBFOX2 windows: 12,691 / 9,757 / 9,806. More isoforms don't recover the gap. 1,721 of 1,724 hg38 EXON_MRNA windows come from GENCODE retained_intron/NMD isoforms, which RefSeq lacks. Recommendation: keep the default.
+
 ## 2026-12-14 (hg38 control)
 - `tools/t2t/test_configs/hg38_control/{RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}/`: hg38 control runs on `main` code with the original 2025revision inputs (GENCODE v40 K562 gt1 partition, encode3 blacklist, gencode40 STAR index). Everything except `run_homer` (#72) completed. Reproducible windows (original dev hg38 / main hg38 / main T2T): RBFOX2 11,728 / 12,691 / 9,757; CELF1 48,917 / 27,238 / 26,419. The CELF1 drop comes from the code, not T2T. RBFOX2 T2T is 23% below the control, mostly in exonic windows: hg38 EXON_MRNA 1,724 vs T2T 1 (the T2T partition keeps fewer isoforms), CDS 997 vs 662, UTR3 963 vs 533, UTR5 416 vs 119. Intronic and splice-site windows are similar or higher on T2T. Genes shared with the control: RBFOX2 1,625 (2,347 ctl / 2,086 T2T), CELF1 4,594 (5,482 / 5,942). Top de novo motifs are the same (TGCATGY; TGTGTGT). Unique mapping: RBFOX2 23.7% vs 23.5%, CELF1 17.7% vs 19.6%.
 - `CHANGELOG.md`: corrected the HOMER failure cause (Perl 5.44 shadowing, #72).

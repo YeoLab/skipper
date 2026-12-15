@@ -22,8 +22,10 @@ Branch `issue71-t2t-annotations` (off `main`), working on #71: T2T-CHM13v2.0 sup
 - RBFOX2 T2T loss is in exonic windows (EXON_MRNA 1,724 to 1, CDS, UTRs), consistent with the RefSeq best-transcript partition having fewer isoforms than GENCODE gt1. Intronic and splice-site windows hold up. Motifs, mapping rates and most genes agree.
 - `run_homer` fails in all runs: #72 (globus Perl 5.44 on PATH).
 
+- All-NM/NR isoform test (RBFOX2): 9,806 windows vs 9,757, so no real gain. The hg38 EXON_MRNA windows are GENCODE retained-intron isoforms, absent from RefSeq. Write-up: `docs/t2t/README.md`; variant at `T2T/skipper_allNMNR/`.
+
 ## Next steps
-1. Decide whether the T2T partition should keep more isoforms (e.g. all NM/NR, not only Select) to recover exonic windows; rebuild and rerun RBFOX2 if so.
+1. Optional: test whether the K562 expression filter on the hg38 GFF explains the remaining CDS/UTR/lncRNA gap (e.g. hg38 run with unfiltered GENCODE best transcripts).
 2. Fix #72 (unload globus or pin perl in the HOMER env).
 3. T2T repeats (REPEAT_TABLE/BED) and blacklist.
 4. PR `issue71-t2t-annotations` to `main`.

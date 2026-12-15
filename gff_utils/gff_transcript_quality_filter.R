@@ -333,7 +333,7 @@ process_ensembl = function(df, gff_output){
     write_df_as_gff3(df_out, gff_output)
 }
 
-process_refseq = function(input_gff, gff_output, assembly_report) {
+process_refseq = function(input_gff, gff_output, assembly_report, isoforms = "best") {
 
     # Read only the attributes we need (the NCBI GFF is large and has many attributes).
     gff = rtracklayer::readGFF(input_gff, tags = c("ID", "Parent", "gene", "gene_biotype",
@@ -385,10 +385,12 @@ process_refseq = function(input_gff, gff_output, assembly_report) {
         mutate(transcript_id = gene_id, transcript_type = gene_type, tx_key = gene_key)
     tx = bind_rows(tx, pseudo_tx) %>% mutate(type = "transcript")
 
-    # Keep the best transcripts per gene (ties are all kept).
+    # Keep the best transcripts per gene (ties are all kept). With isoforms = "all_nmnr",
+    # every NM/NR transcript ties, so genes keep all their curated isoforms.
     tx = tx %>%
         mutate(tag_str = coalesce(tag, ""),
-               priority = case_when(str_detect(tag_str, "RefSeq Select") ~ 1,
+               priority = case_when(isoforms == "all_nmnr" & str_detect(transcript_id, "^N[MR]_") ~ 1,
+                                    str_detect(tag_str, "RefSeq Select") ~ 1,
                                     str_detect(tag_str, "RefSeq Plus Clinical") ~ 2,
                                     str_detect(transcript_id, "^N[MR]_") ~ 3, TRUE ~ 4)) %>%
         group_by(gene_id) %>%
@@ -436,7 +438,8 @@ process_refseq = function(input_gff, gff_output, assembly_report) {
 
 if (tolower(source_mode) == "refseq") {
   # The 4th argument is the NCBI assembly report, used to rename chromosomes.
-  process_refseq(input_gff, output_gff, args[4])
+  # Optional 5th argument: "best" (default) or "all_nmnr" (keep every NM/NR isoform).
+  process_refseq(input_gff, output_gff, args[4], if (length(args) >= 5) args[5] else "best")
 } else {
   # Load in the gff file.
   df = read_gff_as_df(input_gff)
