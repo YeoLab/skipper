@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 (T2T + chrM, containment blacklist rule)
+- `tools/t2t/build_chrM.sh` (canonical in `T2T/`): T2T reference + chrM (rCRS NC_012920.1, identical to hg38 chrM) with its RefSeq annotation from the GRCh38 RS_2026_11 release. Builds genome, region BEDs, STAR index (`star_2.7.11b_RS2026_11_chrM_sjdb`), filtered GFF and `skipper_chrM/` partition. Without chrM, 69% of hg38 chrM input reads aligned to NUMTs on T2T.
+- `tools/t2t/make_t2t_blacklist.sh`: ENCODE3 component is now containment (`-f 1.0`), mirroring hg38's exact matching; chrM entries are used as is (not lifted; the UCSC chain's chrM is CHM13's own mito). The ≥60% rule removed 82/100 windows in 68 DKC1-bound snoRNA/scaRNA genes vs 44/84 on hg38; containment removes 43/100. Blacklists: 27,084 (T2T), 27,121 (T2T+chrM).
+- `tools/t2t/test_configs/t2t_chrM/`: RBFOX2, CELF1, DKC1 on T2T+chrM. Similarity vs hg38_rDNAbl: RBFOX2 0.876, CELF1 0.861, DKC1 0.833 (from 0.861 / 0.856 / 0.802). DKC1 snoRNA/scaRNA windows 419 vs 424 on hg38 (≥60% rule: 384). GC-bin backgrounds, unique mapping and count thresholds now match.
+- `docs/t2t/similarity.py`: lift only to hg38 primary chromosomes (the hs1ToHg38 chain also maps ~0.5% of windows to fix contigs); chrM copied without lifting.
+- `docs/t2t/README.md`: chrM step, breakdown of the remaining discordance (mostly GENCODE vs RefSeq gene models; same-window noise floor 3–7%), new tables. `tools/t2t/README.md`: blacklist rule and chrM build.
+
 ## 2026-12-15 (DKC1, blacklists on both genomes, similarity metric)
 - `docs/t2t/similarity.py`: coordinate-level similarity (T2T windows lifted to hg38, strand-aware overlap; similarity = min of the two recalls). Target for #71: > 0.90.
 - `tools/t2t/make_hg38_rdna_blacklist.sh`: added the chr1 5S rDNA cluster (RNA5S1-17; 632k RBFOX2 input reads on hg38, 2.7k on T2T with 90 copies). Corrected the mechanism in the comments: hg38 rRNA reads are multimappers (≤100 loci) that STAR places randomly and skipper counts; on T2T they exceed `--winAnchorMultimapNmax 100` and stay unmapped. Rebuilt in place, so earlier rDNAbl results used the 45S-only version (RBFOX2 11,532 → 8,248 windows with 5S).

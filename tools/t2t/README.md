@@ -19,7 +19,7 @@ Environment: `module load python3essential` (python 3.14 stdlib only, samtools).
 | `skipper/` | Skipper `PARTITION` (`*.tiled_partition.bed.gz`), `FEATURE_ANNOTATIONS` (`*.feature_annotations.tsv.gz`), `ACCESSION_RANKINGS` copy, and the `parse_gff.log` |
 | `CHM13v2.0_RS2026_11.filtered.gff3.gz` | GENCODE-style GFF3 for skipper `tools/parse_gff.R`, from skipper `gff_utils/gff_transcript_quality_filter.R refseq` (see below) |
 
-There's no chrM: the RefSeq assembly has no mitochondrial sequence (its RefSeq accession is `na`).
+There's no chrM: the RefSeq assembly has no mitochondrial sequence (its RefSeq accession is `na`). `build_chrM.sh` makes a variant with chrM (below); use that one for skipper.
 
 ## Region BEDs (`region_beds/CHM13v2.0_RS2026_11_*.bed`)
 These follow `hg38/gencode_v40/GRCh38_v40_*.bed`: BED6, score 0, sorted.
@@ -66,12 +66,15 @@ Result: 58,611 genes and 75,139 transcripts. It matches skipper `annotations/ref
 ## hg38 control blacklist (`hg38_control/`)
 `encode3_eclip_blacklist.rDNA.gencode.v40.filtered.bed` combines the ENCODE3 eCLIP blacklist with every `gencode.v40.filtered` partition window in the GRCh38 collapsed rDNA arrays: the chr21 45S units (chr21:8.19–8.46 Mb, 1,142 windows) and the chr1 5S cluster RNA5S1–17 (chr1:228.60–228.65 Mb, 36 windows). It comes from skipper `tools/t2t/make_hg38_rdna_blacklist.sh`. GRCh38 collects rRNA multimappers there (STAR keeps one random alignment per read). T2T leaves those reads unmapped: with ~210 rDNA copies they exceed STAR's 100-loci limit. It's used only for the hg38 side of the comparison. See skipper `docs/t2t/README.md`.
 
-## T2T blacklist (`skipper/CHM13v2.0_RS2026_11.filtered.blacklist.bed`)
+## T2T blacklist (`skipper/CHM13v2.0_RS2026_11.filtered.blacklist.bed`, `skipper_chrM/CHM13v2.0_RS2026_11_chrM.filtered.blacklist.bed`)
 This is the T2T counterpart of the hg38 control blacklist: the same sequence is blacklisted in both genomes. It comes from skipper `tools/t2t/make_t2t_blacklist.sh` (env `~/miniconda3/envs/liftover`: UCSC liftOver + bedtools). It contains:
-- the ENCODE3 eCLIP blacklist lifted with `chain/hg38ToHs1.over.chain.gz`, as T2T windows that are at least 60% lifted sequence (7,930 windows);
+- the ENCODE3 eCLIP blacklist lifted with `chain/hg38ToHs1.over.chain.gz`, as same-strand T2T windows lying entirely inside lifted sequence (5,872 windows; chrM entries are used as is on the chrM build, 5,909). Containment mirrors hg38, where an ENCODE3 entry removes only the partition window it matches exactly. Looser rules (≥50% of the entry, ≥60% of the window) removed whole single-window RefSeq snoRNAs that hg38 keeps;
 - the T2T 45S rDNA arrays (chr13/14/15/21/22) and the 5S array (chr1), plus the hg38 rDNA regions lifted (21,212 windows).
 
-29,142 windows in total. Skipper matches these exactly against `skipper/*.tiled_partition.bed.gz`, so rebuild the blacklist whenever the partition changes. UCSC chains (`chain/`): `hs1ToHg38.over.chain.gz` and `hg38ToHs1.over.chain.gz` from hgdownload.soe.ucsc.edu (hs1 = CHM13v2.0 with chr names).
+27,084 windows in total (27,121 on the chrM build). Skipper matches these exactly against the partition, so rebuild the blacklist whenever the partition changes. UCSC chains (`chain/`): `hs1ToHg38.over.chain.gz` and `hg38ToHs1.over.chain.gz` from hgdownload.soe.ucsc.edu (hs1 = CHM13v2.0 with chr names).
+
+## T2T + chrM (`CHM13v2.0_RS2026_11_chrM.*`, `skipper_chrM/`, `star_2.7.11b_RS2026_11_chrM_sjdb/`)
+`bash build_chrM.sh` after `build.sh`. It appends rCRS (NC_012920.1, identical to hg38 chrM) and its annotation from the GRCh38 RefSeq release of the same version (RS_2026_11), as UCSC hs1 does. Without chrM, mito reads align to nuclear NUMTs (MTRNR2L genes): 69% of the hg38 chrM input reads, which shifted skipper's GC-bin background and added ~100 CDS windows in DKC1. Outputs: genome + `.fai`/chrom sizes, `ncbi_chrM/` (rCRS FASTA/GFF, assembly report and GFF with chrM), `region_beds_chrM/`, STAR index (same `*.star.gtf` junctions, 346,761), `CHM13v2.0_RS2026_11_chrM.filtered.gff3.gz` and `skipper_chrM/` (partition, features). 58,648 genes (+37 MT).
 
 ## Fix 2026-12-15: CR in chromosome names
 The NCBI assembly report has CRLF line endings, so `refseq_to_ucsc.tsv` (and from it the FASTA headers and `*.star.gtf` seqnames) carried a trailing `\r`. samtools and STAR treat it as whitespace: the `.fai`, the STAR index (`chrName.txt`; all 346,761 junctions on clean names), the partition and the region BEDs were clean, so no results changed. `build.sh` now strips the CR. The map, the FASTA headers, the `.fai` and the GTF were cleaned in place with their mtimes kept, so Snakemake doesn't rebuild anything.

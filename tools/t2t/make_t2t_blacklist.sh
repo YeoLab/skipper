@@ -10,11 +10,17 @@
 #      unmapped, so this mostly guards against reads that do align there.
 #
 # skipper applies BLACKLIST as an exact chr/start/end/strand match on partition windows, so the
-# output lists T2T partition windows: strand-matched windows that are >=60% lifted ENCODE3 sequence,
-# and all windows overlapping an rDNA region. The 60%-of-window rule (not >=50% of the lifted entry)
-# keeps partition-boundary shifts from blacklisting a whole small RNA: RefSeq SNORD91B is one 86-nt
-# T2T window holding 47 nt of an ENCODE3 entry that, on hg38, flags only 1 of the gene's 3 windows.
-# With it, ENCODE3 removes the same windows in DKC1-bound snoRNA/scaRNA genes on both genomes.
+# output lists T2T partition windows: strand-matched windows lying entirely inside lifted ENCODE3
+# sequence, and all windows overlapping an rDNA region. Containment mirrors hg38, where an ENCODE3
+# entry only removes a partition window it matches exactly (5,586 of 8,442 entries match the
+# gencode.v40.filtered partition; this rule gives 5,872 T2T windows). Looser rules removed whole
+# small RNAs that hg38 keeps: RefSeq snoRNAs are often a single window, so an entry that flags part
+# of a GENCODE snoRNA took the entire T2T window. In the 68 DKC1-bound snoRNA/scaRNA genes affected,
+# hg38 blacklists 44/84 windows; >=60%-of-window blacklisted 82/100 T2T windows, containment 43/100.
+#
+# chrM: when the T2T reference includes chrM (build_chrM.sh) it is rCRS, identical to hg38 chrM, so
+# hg38 chrM entries are used as is. The UCSC chain's chrM is CHM13's own mito sequence (offset by
+# 576 nt) and must not be used for it.
 #
 # usage: make_t2t_blacklist.sh T2T_PARTITION.bed.gz NCBI_GFF.gz REFSEQ_TO_UCSC.tsv ENCODE3_BLACKLIST.bed CHAIN_hg38ToHs1 OUT.bed
 # Needs liftOver and bedtools on PATH (env: ~/miniconda3/envs/liftover).
@@ -34,8 +40,10 @@ printf "chr21\t8190000\t8460000\nchr1\t228600000\t228650000\n" > "$tmp/hg38_rdna
 zcat "$partition" | cut -f1-6 > "$tmp/partition.bed"
 
 # 1. ENCODE3 blacklist on T2T windows.
-liftOver -bedPlus=6 "$encode3" "$chain" "$tmp/encode3.hs1.bed" "$tmp/encode3.unlifted" 2>/dev/null
-bedtools intersect -s -u -f 0.6 -a "$tmp/partition.bed" -b "$tmp/encode3.hs1.bed" \
+awk '$1 != "chrM"' "$encode3" > "$tmp/encode3.nuclear.bed"
+liftOver -bedPlus=6 "$tmp/encode3.nuclear.bed" "$chain" "$tmp/encode3.hs1.bed" "$tmp/encode3.unlifted" 2>/dev/null
+awk '$1 == "chrM"' "$encode3" >> "$tmp/encode3.hs1.bed"
+bedtools intersect -s -u -f 1.0 -a "$tmp/partition.bed" -b "$tmp/encode3.hs1.bed" \
     | awk -F'\t' -v OFS='\t' '{print $1, $2, $3, "ENCODE3_lifted", 0, $6}' > "$tmp/bl_encode3.bed"
 
 # 2 + 3. rDNA regions: lifted hg38 rDNA (-minMatch 0.1 keeps partial matches of the repetitive
