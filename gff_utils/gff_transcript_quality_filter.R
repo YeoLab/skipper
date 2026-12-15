@@ -333,13 +333,119 @@ process_ensembl = function(df, gff_output){
     write_df_as_gff3(df_out, gff_output)
 }
 
-# Load in the gff file. 
-df = read_gff_as_df(input_gff)
+process_refseq = function(input_gff, gff_output, assembly_report) {
 
-if (tolower(source_mode) == "ensembl") {
-  process_ensembl(df, output_gff)
-} else if (tolower(source_mode) == "gencode") {
-  process_gencode(df, output_gff)
+    # Read only the attributes we need (the NCBI GFF is large and has many attributes).
+    gff = rtracklayer::readGFF(input_gff, tags = c("ID", "Parent", "gene", "gene_biotype",
+                                                   "transcript_id", "tag", "Note", "exception"))
+    gff$Parent = S4Vectors::unstrsplit(gff$Parent, ",")
+    gff$Note = S4Vectors::unstrsplit(gff$Note, ",")
+    df = as.data.frame(gff, stringsAsFactors = FALSE)
+    df$seqid = as.character(df$seqid)
+    df$type = as.character(df$type)
+
+    # Rename RefSeq accessions (col 7) to UCSC-style names (col 10); drop unmapped sequences.
+    report = read_tsv(assembly_report, comment = "#", col_names = FALSE, col_types = cols(.default = "c"))
+    report = report %>% filter(X7 != "na", X10 != "na")
+    chrom_map = setNames(report$X10, report$X7)
+    df = df %>% filter(seqid %in% names(chrom_map)) %>% mutate(seqid = unname(chrom_map[seqid]))
+
+    # Gene-level rows.
+    genes = df %>%
+        filter(type %in% c("gene", "pseudogene"), Parent == "") %>%
+        mutate(gene_key = ID, gene_id = str_remove(ID, "^gene-"), gene_name = gene, gene_type = gene_biotype)
+
+    # Transcripts are features with exons that are parented directly by a gene
+    # (mature miRNAs, parented by their precursor_RNA, are skipped).
+    exon_parents = unique(df$Parent[df$type == "exon"])
+    tx = df %>% filter(Parent %in% genes$gene_key, !type %in% c("exon", "CDS"), ID %in% exon_parents)
+
+    # NCBI notes transcripts whose alignment to the genome has frameshifts; their exons are
+    # split by short artifactual gaps. Non-frameshifting indels are too common to exclude.
+    misaligned = str_detect(coalesce(tx$Note, ""), "\\d+ frameshift") |
+                 str_detect(coalesce(tx$exception, ""), "unclassified transcription discrepancy")
+    write(paste0("Removing ", sum(misaligned), " transcripts with frameshifts or transcription discrepancies."), stderr())
+    tx = tx[!misaligned, , drop = FALSE]
+
+    # RefSeq transcript feature types are biotypes. When they are ambiguous without the gene
+    # (e.g. "transcript" under transcribed_pseudogene), use the gene biotype instead.
+    tx = tx %>%
+        left_join(select(genes, gene_key, gene_id, gene_name, gene_type), by = c("Parent" = "gene_key")) %>%
+        mutate(transcript_type = if_else(str_detect(gene_type, "pseudogene$") |
+                                         (type == "transcript" & gene_type != "protein_coding"),
+                                         gene_type, type),
+               transcript_id = coalesce(transcript_id, str_remove(ID, "^rna-")),
+               tx_key = ID)
+
+    # Untranscribed pseudogenes become one transcript; their exons hang off the gene, or,
+    # if there are none, the gene span is used as a single exon.
+    has_children = unique(df$Parent[!df$type %in% c("exon", "CDS")])
+    pseudo_tx = genes %>%
+        filter(str_detect(gene_type, "pseudogene$"), !gene_key %in% has_children) %>%
+        mutate(transcript_id = gene_id, transcript_type = gene_type, tx_key = gene_key)
+    tx = bind_rows(tx, pseudo_tx) %>% mutate(type = "transcript")
+
+    # Keep the best transcripts per gene (ties are all kept).
+    tx = tx %>%
+        mutate(tag_str = coalesce(tag, ""),
+               priority = case_when(str_detect(tag_str, "RefSeq Select") ~ 1,
+                                    str_detect(tag_str, "RefSeq Plus Clinical") ~ 2,
+                                    str_detect(transcript_id, "^N[MR]_") ~ 3, TRUE ~ 4)) %>%
+        group_by(gene_id) %>%
+        filter(priority == min(priority)) %>%
+        ungroup()
+
+    meta_cols = c("gene_id", "gene_name", "gene_type", "transcript_id", "transcript_type")
+    tx_meta = tx %>% select(tx_key, all_of(meta_cols))
+    feats = df %>%
+        filter(type %in% c("exon", "CDS")) %>%
+        select(seqid, source, type, start, end, score, strand, phase, Parent) %>%
+        inner_join(tx_meta, by = c("Parent" = "tx_key")) %>%
+        rename(tx_key = Parent)
+    span_exons = tx %>%
+        filter(tx_key %in% pseudo_tx$tx_key, !tx_key %in% feats$tx_key) %>%
+        mutate(type = "exon")
+    feats = bind_rows(feats, span_exons)
+
+    # RefSeq has no UTR features: UTR = exon outside the CDS span (RefSeq CDS includes the stop codon).
+    cds = feats %>% filter(type == "CDS")
+    cds_span = cds %>% group_by(tx_key) %>% summarise(cds_start = min(start), cds_end = max(end), .groups = "drop")
+    coding_exons = feats %>% filter(type == "exon") %>% inner_join(cds_span, by = "tx_key")
+    utr = bind_rows(
+        coding_exons %>% filter(start < cds_start) %>% mutate(end = pmin(end, cds_start - 1L), left = TRUE),
+        coding_exons %>% filter(end > cds_end) %>% mutate(start = pmax(start, cds_end + 1L), left = FALSE)
+    ) %>%
+        mutate(type = if_else(left == (strand == "+"), "five_prime_UTR", "three_prime_UTR"), phase = NA_integer_) %>%
+        select(-cds_start, -cds_end, -left)
+
+    # Add start/stop codons on both strands.
+    to_keep = c("seqid", "strand", "tx_key", meta_cols)
+    codons = bind_rows(add_stop_start(cds, to_keep, strand = "+", start = TRUE),
+                       add_stop_start(cds, to_keep, strand = "+", start = FALSE),
+                       add_stop_start(cds, to_keep, strand = "-", start = TRUE),
+                       add_stop_start(cds, to_keep, strand = "-", start = FALSE))
+
+    gene_rows = genes %>% filter(gene_id %in% tx$gene_id) %>% mutate(type = "gene")
+    out_cols = c("seqid", "source", "type", "start", "end", "score", "strand", "phase", meta_cols, "tag")
+    df_out = bind_rows(gene_rows, tx, feats, utr, codons) %>%
+        select(any_of(out_cols)) %>%
+        arrange(seqid, start, end)
+
+    write_df_as_gff3(df_out, gff_output)
+}
+
+if (tolower(source_mode) == "refseq") {
+  # The 4th argument is the NCBI assembly report, used to rename chromosomes.
+  process_refseq(input_gff, output_gff, args[4])
 } else {
-  stop('Unsupported --source: ', source_mode, ' (expected "ensembl" or "gencode")')
+  # Load in the gff file.
+  df = read_gff_as_df(input_gff)
+
+  if (tolower(source_mode) == "ensembl") {
+    process_ensembl(df, output_gff)
+  } else if (tolower(source_mode) == "gencode") {
+    process_gencode(df, output_gff)
+  } else {
+    stop('Unsupported --source: ', source_mode, ' (expected "ensembl", "gencode" or "refseq")')
+  }
 }

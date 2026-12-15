@@ -113,7 +113,7 @@ cds_single = intersect(cds_start_split[first_last_transcripts],
                        cds_stop_split[first_last_transcripts]) %>% stack("metadata") %>% sort 
 
 # Define primary miRNA regions from any recognized miRNA-related transcript type.
-miRNA_types = c("miRNA", "pre_miRNA", "miRNA primary transcript", "primary_miRNA")
+miRNA_types = c("miRNA", "pre_miRNA", "miRNA primary transcript", "primary_miRNA", "precursor_RNA")
 primirna = (gr[gr$transcript_type %in% miRNA_types] + 500) %>% sort
 
 if (length(primirna) > 0) {

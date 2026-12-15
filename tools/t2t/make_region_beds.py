@@ -8,9 +8,11 @@ Writes BED6 at two levels, following hg38/gencode_v40/GRCh38_v40_*.bed:
 Gene level: UTRs exclude the gene's CDS; introns exclude the gene's exons.
 Proximal intron = within 500 nt of a splice site; distal = more than 500 nt from both.
 Chromosomes are renamed RefSeq accession -> UCSC-style name from the assembly report.
+Transcripts NCBI notes as frameshifted vs the genome (or with a transcription discrepancy) are skipped.
 """
 import gzip
 import os
+import re
 import sys
 from collections import defaultdict
 from urllib.parse import unquote
@@ -77,6 +79,13 @@ def utrs(exons, cds, strand):
     return (left, right) if strand == "+" else (right, left)  # (5'UTR, 3'UTR)
 
 
+def is_misaligned(a):
+    """NCBI flags transcripts whose alignment to the genome has frameshifts; their exons are
+    split by short artifactual gaps. Non-frameshifting indels are too common to exclude."""
+    return (re.search(r"\d+ frameshift", a.get("Note", "")) is not None
+            or "unclassified transcription discrepancy" in a.get("exception", ""))
+
+
 def read_chrom_map(report):
     m = {}
     for line in open(report):
@@ -93,6 +102,7 @@ def main(gff, report, out_dir, prefix):
     genes = {}                     # gene ID -> (chrom, start, end, strand)
     tx = {}                        # transcript ID -> (gene ID, chrom, strand, name)
     exons, cds = defaultdict(list), defaultdict(list)
+    dropped = 0
     with gzip.open(gff, "rt") as fh:
         for line in fh:
             if line.startswith("#"):
@@ -107,7 +117,12 @@ def main(gff, report, out_dir, prefix):
             elif ftype == "CDS":
                 cds[a["Parent"]].append((s, e))
             elif "Parent" in a:
+                if is_misaligned(a):
+                    dropped += 1
+                    continue
                 tx[a["ID"]] = (a["Parent"], chrom, strand, a.get("transcript_id", a["ID"]))
+
+    print(f"dropped {dropped} transcripts with frameshifts or transcription discrepancies", file=sys.stderr)
 
     # Transcripts are features parented directly by a gene (mature miRNAs, parented by
     # their precursor, are skipped). Exons parented directly by a gene (pseudogenes)

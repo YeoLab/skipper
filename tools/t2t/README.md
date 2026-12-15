@@ -14,6 +14,8 @@ Environment: `module load python3essential` (python 3.14 stdlib only, samtools).
 | `CHM13v2.0_RS2026_11.chrom.sizes` | From the `.fai` |
 | `CHM13v2.0_RS2026_11.refseq_to_ucsc.tsv` | `NC_` accession to `chr` name, from the assembly report |
 | `region_beds/` | Region BED6 files (below) |
+| `skipper/` | Skipper `PARTITION` (`*.tiled_partition.bed.gz`), `FEATURE_ANNOTATIONS` (`*.feature_annotations.tsv.gz`), `ACCESSION_RANKINGS` copy, and the `parse_gff.log` |
+| `CHM13v2.0_RS2026_11.filtered.gff3.gz` | GENCODE-style GFF3 for skipper `tools/parse_gff.R`, from skipper `gff_utils/gff_transcript_quality_filter.R refseq` (see below) |
 
 There's no chrM: the RefSeq assembly has no mitochondrial sequence (its RefSeq accession is `na`).
 
@@ -26,15 +28,32 @@ Regions: `cds`, `five_prime_utrs`, `three_prime_utrs`, `introns`, `proxintron500
 
 Definitions, from the GFF:
 - Transcripts are features parented by a gene. Mature miRNAs (parented by `precursor_RNA`) are skipped.
+- Transcripts that NCBI notes as frameshifted against this genome (`Note=... N frameshift(s) ...`) or flags with `exception=unclassified transcription discrepancy` are skipped (123 transcripts). Their exons are split by artifactual 1–2 nt gaps. Transcripts with only non-frameshifting indels (~23.5k) are kept.
 - Exons parented directly by a pseudogene count as one transcript named after the gene. Pseudogenes without exons appear only in `genes`.
 - UTR = exon minus [first CDS base, last CDS base]. RefSeq has no UTR features, and its CDS includes the stop codon.
 - Intron = gap between consecutive (merged) exons of a transcript.
 
-## Checks (2026-12-14)
-- Proximal + distal = intron bp for all 177,618 transcripts with introns.
-- Exon bp = CDS + UTR bp for all but 75 of 131,443 coding transcripts (multi-locus IDs and annotation exceptions).
-- CDS start matches the GTF `start_codon` for 130,801 of 130,829 transcripts.
+## Checks (2026-12-14, after the frameshift filter)
+- Proximal + distal = intron bp for all 177,495 transcripts with introns.
+- Exon bp = CDS + UTR bp for all but 75 of 131,320 coding transcripts (multi-locus IDs and annotation exceptions).
+- CDS start matches the GTF `start_codon` for 130,681 of 130,709 transcripts.
 
 ## Caveats
 - 93 transcript IDs map to more than one locus (for example chrX/chrY PAR copies), so a name can repeat at different places in `*_transcript.bed`.
-- 361 transcript introns are shorter than 30 nt. These are most likely gaps from RefSeq-vs-genome indels, not real introns, and they are kept as annotated.
+- After the frameshift filter, 153 transcript-level introns are still shorter than 30 nt (5 of them under 10 nt). About 30 are real tRNA introns. The rest are mostly in transcripts with non-frameshifting indels, and they are kept as annotated (see skipper#71).
+- Gene-level introns can be short (about 2,100 under 30 nt) where alternative exon ends differ by a few nt. Those are real.
+
+## Skipper GFF (`CHM13v2.0_RS2026_11.filtered.gff3.gz`)
+Built with `gff_utils/gff_transcript_quality_filter.R refseq <gff> <out> <assembly_report>` from the skipper repo (env: `~/miniconda3/envs/gff_utils_env`, rtracklayer 1.62). It:
+- renames chromosomes to `chr` names;
+- sets `gene_id` (GFF ID without `gene-`), `gene_name`, and `gene_type` (= `gene_biotype`);
+- sets `transcript_type` to the RefSeq feature type, or to the gene biotype when the gene is a pseudogene or the type is `transcript` under a non-protein-coding gene;
+- drops transcripts with frameshifts or discrepancies (same rule as above);
+- turns untranscribed pseudogenes into one transcript (direct exons, or else the gene span);
+- derives UTRs from exon − CDS span and adds start/stop codons from the CDS ends;
+- keeps the best transcripts per gene: RefSeq Select > RefSeq Plus Clinical > NM/NR > XM/XR, with ties kept.
+
+Result: 58,611 genes and 75,139 transcripts. It matches skipper `annotations/refseq_accession_type_ranking.txt`.
+
+## Skipper partition (`skipper/`)
+`tools/parse_gff.R` run on the filtered GFF3 with `refseq_accession_type_ranking.txt`, in env `~/miniconda3/envs/skipper_R` (built from skipper `rules/envs/skipper_R.yaml`). Took 36 min and 12 GB. The ranking check passed. Output: 17,068,020 100-nt windows, and every window has a `gene_type_top`. Top feature types: INTRON 13.55M, SS3/SS5_PROX 1.32M, EXON_LNCRNA 427k, CDS 399k, UTR3 357k, EXON_PSEUDO 243k, UTR5 59k, EXON_SMALL 22k, PRIMIRNA 12.7k.
