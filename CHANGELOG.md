@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-14
+- `tools/t2t/build_star.sh`: STAR 2.7.11b index for CHM13v2.0 (chr names). Junctions come from the full NCBI GTF minus 122 frameshift/discrepancy transcript IDs, giving 346,761 junctions (`T2T/star_2.7.11b_RS2026_11_sjdb/`).
+- `tools/t2t/test_configs/{RBFOX2_K562_ENCSR756CKJ,CELF1_K562_5041}/`: T2T test runs (ENCODE3 PE / ENCORE2 SE; parameters match the hg38 2025revision runs; no repeats, blacklist or gene sets). Basic + QC completed. Reproducible windows: RBFOX2 9,757 (hg38 11,728), CELF1 26,419 (hg38 48,917). Top HOMER de novo motifs: UGCAUG and UGUGUGU, as on hg38. `run_homer` failed in both because the bioconda HOMER 5.1 `HomerSVGLogo.pm` doesn't compile (an existing `main` bug; dev uses a HOMER 4.11 container). The de novo motif files were still written.
 - `gff_utils/gff_transcript_quality_filter.R`: new `refseq` mode (4th arg = NCBI assembly report), which converts the NCBI RefSeq GFF3 to the GENCODE-style attributes `parse_gff.R` needs. It renames chromosomes to chr*, sets gene/transcript types (pseudogene disambiguation), drops transcripts NCBI notes as frameshifted or with transcription discrepancies (123), makes untranscribed pseudogenes into transcripts, derives UTRs (exon − CDS span), adds start/stop codons, and keeps the best transcripts per gene (RefSeq Select > Plus Clinical > NM/NR > XM/XR, ties kept). On T2T RS_2026_11 the result is 58,611 genes and 75,139 transcripts.
 - `tools/parse_gff.R`: `precursor_RNA` (RefSeq miRNA hairpin) added to `miRNA_types` so it gets PRIMIRNA windows.
 - `tools/t2t/make_region_beds.py`: same frameshift/discrepancy filter. Transcript-level introns under 10 nt drop from 212 to 5. Region BEDs regenerated.

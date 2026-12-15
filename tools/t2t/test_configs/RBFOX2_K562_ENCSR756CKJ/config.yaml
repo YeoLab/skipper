@@ -1,0 +1,24 @@
+# T2T-CHM13v2.0 (NCBI RS_2026_11) test run for skipper#71, branch issue71-t2t-annotations.
+# Parameters match the hg38 2025revision run of the same dataset. No T2T repeats, blacklist or gene sets yet.
+WORKDIR: /tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/RBFOX2_K562_ENCSR756CKJ
+MANIFEST: /tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/RBFOX2_K562_ENCSR756CKJ/manifest.csv
+TOOL_DIR: /tscc/projects/ps-yeolab3/bay001/codebase/skipper/tools
+
+GFF: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/CHM13v2.0_RS2026_11.filtered.gff3.gz
+GENOME: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/CHM13v2.0_RS2026_11.fa
+ACCESSION_RANKINGS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/skipper/refseq_accession_type_ranking.txt
+BLACKLIST:
+PARTITION: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/skipper/CHM13v2.0_RS2026_11.filtered.tiled_partition.bed.gz
+FEATURE_ANNOTATIONS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/skipper/CHM13v2.0_RS2026_11.filtered.feature_annotations.tsv.gz
+STAR_DIR: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/star_2.7.11b_RS2026_11_sjdb
+
+protocol: ENCODE3
+UMI_SIZE: 10
+INFORMATIVE_READ: 2
+OVERDISPERSION_MODE: clip
+GINI_CUTOFF: 0.9
+NORMALIZATION_MODE: new
+THRESHOLD_MIN: 2
+DEFINITION_OF_REPRODUCIBILITY: ALL
+
+HOMER: True

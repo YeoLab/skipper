@@ -14,6 +14,8 @@ Environment: `module load python3essential` (python 3.14 stdlib only, samtools).
 | `CHM13v2.0_RS2026_11.chrom.sizes` | From the `.fai` |
 | `CHM13v2.0_RS2026_11.refseq_to_ucsc.tsv` | `NC_` accession to `chr` name, from the assembly report |
 | `region_beds/` | Region BED6 files (below) |
+| `star_2.7.11b_RS2026_11_sjdb/` | STAR 2.7.11b index (`--sjdbOverhang 99`), from `build_star.sh` (Slurm). Use it as skipper `STAR_DIR`. |
+| `CHM13v2.0_RS2026_11.star.gtf`, `star_2.7.11b_RS2026_11_sjdb.excluded_transcripts.txt` | GTF used for the index (chr names, minus 122 flagged transcript IDs) and the excluded IDs |
 | `skipper/` | Skipper `PARTITION` (`*.tiled_partition.bed.gz`), `FEATURE_ANNOTATIONS` (`*.feature_annotations.tsv.gz`), `ACCESSION_RANKINGS` copy, and the `parse_gff.log` |
 | `CHM13v2.0_RS2026_11.filtered.gff3.gz` | GENCODE-style GFF3 for skipper `tools/parse_gff.R`, from skipper `gff_utils/gff_transcript_quality_filter.R refseq` (see below) |
 
@@ -57,3 +59,6 @@ Result: 58,611 genes and 75,139 transcripts. It matches skipper `annotations/ref
 
 ## Skipper partition (`skipper/`)
 `tools/parse_gff.R` run on the filtered GFF3 with `refseq_accession_type_ranking.txt`, in env `~/miniconda3/envs/skipper_R` (built from skipper `rules/envs/skipper_R.yaml`). Took 36 min and 12 GB. The ranking check passed. Output: 17,068,020 100-nt windows, and every window has a `gene_type_top`. Top feature types: INTRON 13.55M, SS3/SS5_PROX 1.32M, EXON_LNCRNA 427k, CDS 399k, UTR3 357k, EXON_PSEUDO 243k, UTR5 59k, EXON_SMALL 22k, PRIMIRNA 12.7k.
+
+## STAR index (`star_2.7.11b_RS2026_11_sjdb/`)
+`sbatch build_star.sh` (16 cores, 96 GB; took 29 min on 2026-12-14). It uses STAR 2.7.11b from skipper's `rules/envs/star.yaml` conda env. Splice junctions come from the full NCBI GTF (all transcripts, like the hg38 GENCODE indices) with chr names, minus transcripts NCBI notes as frameshifted or with transcription discrepancies (122 IDs, 123 transcripts). Result: 346,761 junctions. Because it is pre-built, skipper's `run_star_genome_generate` rule doesn't run.
