@@ -94,7 +94,7 @@ DKC1 reproducible snoRNA/scaRNA windows: 424 / 420 (GENCODE / RefSeq T2T), 418 /
 | T2T_gencode | T2T_maskY BAMs, GENCODE v40 filtered lifted (Liftoff) + its T2T blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_gencode/` |
 | hg38_refseq | hg38_rDNAbl BAMs, RefSeq RS_2026_11 (same converter) + ENCODE3-containment/rDNA blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_refseq/` |
 
-All use `main` + #71 code. Configs are in `tools/t2t/test_configs/{.,hg38_filtered,hg38_filtered_rDNAbl,t2t_bl,t2t_chrM,t2t_maskY,t2t_gencode,hg38_refseq}/`. The T2T_bl runs used earlier versions of the ENCODE3 rule (RBFOX2/CELF1 ≥50% of the lifted entry, DKC1 ≥60% of the window); T2T_chrM uses containment. `run_homer` fails in every run on this cluster (#72).
+All use `main` + #71 code. Configs are in `tools/t2t/test_configs/{.,hg38_filtered,hg38_filtered_rDNAbl,t2t_bl,t2t_chrM,t2t_maskY,t2t_gencode,hg38_refseq}/`. The T2T_bl runs used earlier versions of the ENCODE3 rule (RBFOX2/CELF1 ≥50% of the lifted entry, DKC1 ≥60% of the window); T2T_chrM uses containment. `run_homer` failed in the first submissions because the submitting shell had `globus/3.44.0` loaded (Perl 5.44 ahead of the env's 5.32 on PATH; #72); the run scripts now also unload `globus`, and HOMER completes in all 12 comparison runs. Top motif agrees across genomes: RBFOX2 TGCATG, CELF1 TGTGTGT, DKC1 GTGTGTGTG (t2t_maskY DKC1: ATATGAGTG).
 
 ## Reproducible windows
 Blacklisted runs. Tables for the unblacklisted runs (hg38_filtered, T2T) are in this file's git history (commit c3944de).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 (HOMER)
+- `tools/t2t/test_configs/*/*/run_skipper.sh`: also `module unload globus`. Its Perl 5.44 came first on PATH in jobs submitted from a shell with globus loaded, and HOMER 5.1's `HomerSVGLogo.pm` doesn't compile under it (#72). No HOMER genome references are needed (skipper passes the FASTA). HOMER reran OK for hg38_filtered_rdnabl, hg38_refseq, t2t_maskY, t2t_gencode; top motifs match across genomes.
+- `docs/t2t/README.md`: HOMER note.
+
 ## 2026-12-16 (annotation pairings: RefSeq on hg38, GENCODE on T2T, chrY PAR mask)
 - `tools/t2t/build_maskY.sh`: T2T+chrM with chrY PARs hard-masked (T2T consortium PAR bed), like the GRCh38 no-alt analysis set; STAR index. Unmasked, DKC1 lost 21 of 28 PAR windows.
 - `tools/t2t/build_hg38_refseq.sh`: GRCh38 RefSeq RS_2026_11 (assembled molecules) through the same converter/partition as T2T; ENCODE3-containment + rDNA blacklist.

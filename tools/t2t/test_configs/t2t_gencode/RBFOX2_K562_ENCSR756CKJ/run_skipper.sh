@@ -10,7 +10,7 @@
 # Snakemake driver; submits rule jobs to Slurm. Run from this directory: sbatch run_skipper.sh [targets] (default: all)
 R=/tscc/projects/ps-yeolab3/bay001/codebase/skipper
 module load singularitypro
-module unload nodejs galyleo python3essential 2>/dev/null
+module unload nodejs galyleo python3essential globus 2>/dev/null
 source ~/.bashrc >/dev/null 2>&1
 conda activate snakemake9
 unset SLURM_JOB_ID

@@ -19,7 +19,7 @@ Remaining GENCODE-pair gap is mostly the same window called on one genome only (
 
 ## Next steps
 1. User picks the T2T annotation. If GENCODE: possibly a STAR index with lifted GENCODE junctions (would match hg38's sjdb) and rerun to see if CELF1/DKC1 pass 0.90.
-2. Fix #72 (`run_homer` fails everywhere). T2T repeats (REPEAT_TABLE). PR to `main`.
+2. #72 was the submitting shell's `globus` module (Perl 5.44); run scripts now unload it and HOMER completes in all comparison runs. T2T repeats (REPEAT_TABLE). PR to `main`.
 3. Open question: revert the `all_nmnr` converter option?
 
 ## Gotchas

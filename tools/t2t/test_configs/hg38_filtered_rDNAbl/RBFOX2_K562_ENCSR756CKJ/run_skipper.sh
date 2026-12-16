@@ -11,7 +11,7 @@
 # This rerun copied the unblacklisted workdir and was submitted as: sbatch run_skipper.sh all -R call_enriched_windows
 R=/tscc/projects/ps-yeolab3/bay001/codebase/skipper
 module load singularitypro
-module unload nodejs galyleo python3essential 2>/dev/null
+module unload nodejs galyleo python3essential globus 2>/dev/null
 source ~/.bashrc >/dev/null 2>&1
 conda activate snakemake9
 unset SLURM_JOB_ID
