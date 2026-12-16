@@ -1,0 +1,30 @@
+# hg38 with the RefSeq RS_2026_11 annotation (hg38_refseq/build.sh: same converter and partition as T2T; blacklist =
+# ENCODE3 entries containing a window + collapsed rDNA windows). BAMs hard-linked from skipper_hg38_filtered_rdnabl
+# (STAR gencode40 sjdb); everything from partition_bam_reads on is recomputed. For the RefSeq-vs-RefSeq comparison (#71).
+# hg38 filtered control with rDNA blacklist for skipper#71: main code + skipper 2.0.0 gencode.v40.filtered (tag-based best transcript per gene), same STAR index as skipper_hg38_filtered_control.
+# Compare with the T2T run (skipper_t2t_test) and the original dev-code hg38 run.
+WORKDIR: /tscc/lustre/ddn/scratch/bay001/skipper_hg38_refseq/CELF1_K562_5041
+MANIFEST: /tscc/lustre/ddn/scratch/bay001/skipper_hg38_refseq/CELF1_K562_5041/manifest.csv
+TOOL_DIR: /tscc/projects/ps-yeolab3/bay001/codebase/skipper/tools
+
+GFF: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_refseq/GRCh38_RS2026_11.filtered.gff3.gz
+GENOME: /tscc/projects/ps-yeolab4/genomes/GRCh38/chromosomes/GRCh38_no_alt_analysis_set_GCA_000001405.15.fasta
+ACCESSION_RANKINGS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_refseq/refseq_accession_type_ranking.txt
+# BLACKLIST = ENCODE3 eCLIP blacklist + rDNA windows (chr21 45S, chr1 5S) (tools/t2t/make_hg38_rdna_blacklist.sh). GRCh38's few rDNA copies
+# collect rRNA reads (multimappers over <=100 loci; STAR keeps one random copy). On T2T the same reads hit many more copies
+# (45S ~210, 5S 90), exceed --winAnchorMultimapNmax 100 and stay unmapped. Blacklisting them makes hg38 comparable to T2T.
+BLACKLIST: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_refseq/GRCh38_RS2026_11.filtered.blacklist.bed
+PARTITION: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_refseq/GRCh38_RS2026_11.filtered.tiled_partition.bed.gz
+FEATURE_ANNOTATIONS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/hg38_refseq/GRCh38_RS2026_11.filtered.feature_annotations.tsv.gz
+STAR_DIR: /tscc/projects/ps-yeolab4/software/eclip/0.7.1/examples/inputs/star_2_7_gencode40_sjdb
+
+protocol: ENCODE4
+UMI_SIZE: 10
+INFORMATIVE_READ: 1
+OVERDISPERSION_MODE: input
+GINI_CUTOFF: 0.9
+NORMALIZATION_MODE: new
+THRESHOLD_MIN: 2
+DEFINITION_OF_REPRODUCIBILITY: ALL
+
+HOMER: True

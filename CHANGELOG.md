@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 (annotation pairings: RefSeq on hg38, GENCODE on T2T, chrY PAR mask)
+- `tools/t2t/build_maskY.sh`: T2T+chrM with chrY PARs hard-masked (T2T consortium PAR bed), like the GRCh38 no-alt analysis set; STAR index. Unmasked, DKC1 lost 21 of 28 PAR windows.
+- `tools/t2t/build_hg38_refseq.sh`: GRCh38 RefSeq RS_2026_11 (assembled molecules) through the same converter/partition as T2T; ENCODE3-containment + rDNA blacklist.
+- `tools/t2t/build_gencode_liftoff.sh`: skipper 2.0.0 `gencode.v40.filtered` lifted to T2T+chrM with Liftoff 1.6.3; partition + T2T blacklist. Strips `Parent` before `parse_gff.R` (readGFF returns a DataFrame otherwise).
+- `tools/t2t/test_configs/{t2t_maskY,hg38_refseq,t2t_gencode}/`: runs for RBFOX2, CELF1, DKC1 (hg38_refseq and t2t_gencode reuse BAMs, recompute from `partition_bam_reads`). Similarity RBFOX2/CELF1/DKC1: GENCODE vs RefSeq-T2T 0.877/0.862/0.827; RefSeq vs RefSeq 0.904/0.869/0.848; GENCODE vs GENCODE-T2T 0.919/0.894/0.892. DKC1 snoRNA/scaRNA windows 418–424 in all.
+- `docs/t2t/README.md`, `tools/t2t/README.md`: pairings section, new runs and builds.
+
 ## 2026-12-15 (T2T + chrM, containment blacklist rule)
 - `tools/t2t/build_chrM.sh` (canonical in `T2T/`): T2T reference + chrM (rCRS NC_012920.1, identical to hg38 chrM) with its RefSeq annotation from the GRCh38 RS_2026_11 release. Builds genome, region BEDs, STAR index (`star_2.7.11b_RS2026_11_chrM_sjdb`), filtered GFF and `skipper_chrM/` partition. Without chrM, 69% of hg38 chrM input reads aligned to NUMTs on T2T.
 - `tools/t2t/make_t2t_blacklist.sh`: ENCODE3 component is now containment (`-f 1.0`), mirroring hg38's exact matching; chrM entries are used as is (not lifted; the UCSC chain's chrM is CHM13's own mito). The ≥60% rule removed 82/100 windows in 68 DKC1-bound snoRNA/scaRNA genes vs 44/84 on hg38; containment removes 43/100. Blacklists: 27,084 (T2T), 27,121 (T2T+chrM).

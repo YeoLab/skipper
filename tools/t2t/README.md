@@ -78,3 +78,13 @@ This is the T2T counterpart of the hg38 control blacklist: the same sequence is 
 
 ## Fix 2026-12-15: CR in chromosome names
 The NCBI assembly report has CRLF line endings, so `refseq_to_ucsc.tsv` (and from it the FASTA headers and `*.star.gtf` seqnames) carried a trailing `\r`. samtools and STAR treat it as whitespace: the `.fai`, the STAR index (`chrName.txt`; all 346,761 junctions on clean names), the partition and the region BEDs were clean, so no results changed. `build.sh` now strips the CR. The map, the FASTA headers, the `.fai` and the GTF were cleaned in place with their mtimes kept, so Snakemake doesn't rebuild anything.
+
+## chrY PAR-masked genome (`CHM13v2.0_RS2026_11_chrM_maskedYPAR.fa`, `star_2.7.11b_RS2026_11_chrM_maskedYPAR_sjdb/`)
+`bash build_maskY.sh`: chrY PAR1/PAR2 hard-masked (coordinates from the T2T consortium's `analysis_set/chm13v2.0_PAR.bed`, kept as `chm13v2.0_PAR.bed`), the counterpart of GRCh38's no-alt analysis set. Same partition, GFF and blacklist as the chrM build; STAR index with the same junctions.
+
+## GENCODE on T2T (`gencode_liftoff/`)
+`sbatch build.sh` (copy: skipper `tools/t2t/build_gencode_liftoff.sh`). Liftoff 1.6.3 (env `~/miniconda3/envs/liftoff`) lifts skipper 2.0.0 `gencode.v40.filtered.annotation.gff3` from GRCh38 (no-alt analysis set) to T2T+chrM, chromosome to chromosome; 353 genes unmapped (`*.unmapped.txt`). `Parent` is stripped before `parse_gff.R` (it isn't used, and rtracklayer then returns a DataFrame that dplyr rejects). Partition 15,878,720 windows (hg38: 15,915,223); blacklist 5,977 (5,821 ENCODE3, 156 rDNA).
+
+## RefSeq on hg38 (`hg38_refseq/`)
+`sbatch build.sh` (copy: skipper `tools/t2t/build_hg38_refseq.sh`). GRCh38.p14 RefSeq RS_2026_11 GFF, assembled molecules only (chr1-22, X, Y, M), through the same converter and `parse_gff.R` as T2T. Partition 17,676,066 windows. Blacklist 6,819: ENCODE3 entries containing a window (6,043) + windows in the collapsed rDNA regions (776).
+

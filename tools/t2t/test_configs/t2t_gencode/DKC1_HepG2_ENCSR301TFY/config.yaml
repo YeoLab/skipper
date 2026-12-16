@@ -1,0 +1,36 @@
+# T2T with GENCODE: skipper 2.0.0 gencode.v40.filtered lifted to T2T+chrM with Liftoff (gencode_liftoff/build.sh), T2T blacklist
+# for that partition. BAMs hard-linked from skipper_t2t_maskY (chrY PAR masked; STAR RefSeq sjdb); everything from
+# partition_bam_reads on is recomputed. For the GENCODE-vs-GENCODE comparison (#71).
+# T2T-CHM13v2.0 (NCBI RS_2026_11) test run for skipper#71, branch issue71-t2t-annotations.
+# DKC1 (H/ACA snoRNP; binds snoRNAs and rRNA): check that rDNA handling does not remove real rRNA/snoRNA binding.
+# Parameters match the hg38 2025revision run of the same dataset. No T2T repeats or gene sets yet.
+WORKDIR: /tscc/lustre/ddn/scratch/bay001/skipper_t2t_gencode/DKC1_HepG2_ENCSR301TFY
+MANIFEST: /tscc/lustre/ddn/scratch/bay001/skipper_t2t_gencode/DKC1_HepG2_ENCSR301TFY/manifest.csv
+TOOL_DIR: /tscc/projects/ps-yeolab3/bay001/codebase/skipper/tools
+
+GFF: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/gencode_liftoff/gencode.v40.filtered.CHM13v2.0_chrM.gff3.gz
+# Genome = CHM13v2.0 + chrM (rCRS NC_012920.1, as in UCSC hs1; build_chrM.sh). Without chrM, mito reads align to nuclear NUMTs
+# (MTRNR2L genes) while hg38 counts them on chrM, which shifts skipper's GC-bin background and adds spurious NUMT windows.
+# chrY PARs hard-masked (build_maskY.sh), like the GRCh38 no-alt analysis set the hg38 runs use; unmasked, PAR reads split
+# randomly between chrX and chrY and lose half their window counts.
+GENOME: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/CHM13v2.0_RS2026_11_chrM_maskedYPAR.fa
+ACCESSION_RANKINGS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/gencode_liftoff/accession_type_ranking.txt
+# BLACKLIST = ENCODE3 eCLIP blacklist lifted to T2T + T2T rDNA arrays (45S chr13/14/15/21/22, 5S chr1) + hg38 rDNA lifted
+# (tools/t2t/make_t2t_blacklist.sh): the same sequence the hg38 runs blacklist (make_hg38_rdna_blacklist.sh).
+BLACKLIST: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/gencode_liftoff/gencode.v40.filtered.CHM13v2.0_chrM.blacklist.bed
+PARTITION: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/gencode_liftoff/gencode.v40.filtered.CHM13v2.0_chrM.tiled_partition.bed.gz
+FEATURE_ANNOTATIONS: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/gencode_liftoff/gencode.v40.filtered.CHM13v2.0_chrM.feature_annotations.tsv.gz
+STAR_DIR: /tscc/projects/ps-yeolab3/bay001/annotations/T2T/star_2.7.11b_RS2026_11_chrM_maskedYPAR_sjdb
+
+protocol: ENCODE3
+UMI_SIZE: 10
+INFORMATIVE_READ: 2
+# ENCODE3 paired-end eCLIP has a single size-matched input, so overdispersion is fit between the two CLIP
+# replicates (clip mode). Required for ENCODE3 PE; do not switch to input mode (decision 2026-12-15, skipper#71).
+OVERDISPERSION_MODE: clip
+GINI_CUTOFF: 0.9
+NORMALIZATION_MODE: new
+THRESHOLD_MIN: 2
+DEFINITION_OF_REPRODUCIBILITY: ALL
+
+HOMER: True

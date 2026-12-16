@@ -1,6 +1,6 @@
 # T2T-CHM13v2.0 test runs (skipper#71)
 
-Skipper on T2T-CHM13v2.0 (NCBI RefSeq RS_2026_11), compared with hg38 using skipper's standard filtered annotation (`gencode.v40.filtered.annotation`, skipper 2.0.0). Both annotations keep the best transcript per gene by curation tags. Datasets: RBFOX2 K562 (ENCODE3 PE), CELF1 K562 (ENCORE2), and DKC1 HepG2 (ENCODE3 PE; H/ACA snoRNP, the check that rRNA/rDNA handling keeps real snoRNA binding). Updated 2026-12-15 (T2T_chrM).
+Skipper on T2T-CHM13v2.0 (NCBI RefSeq RS_2026_11), compared with hg38 using skipper's standard filtered annotation (`gencode.v40.filtered.annotation`, skipper 2.0.0). Both annotations keep the best transcript per gene by curation tags. Datasets: RBFOX2 K562 (ENCODE3 PE), CELF1 K562 (ENCORE2), and DKC1 HepG2 (ENCODE3 PE; H/ACA snoRNP, the check that rRNA/rDNA handling keeps real snoRNA binding). Updated 2026-12-16 (annotation pairings).
 
 **Goal:** more than 90% similarity between the hg38 and T2T runs of the same dataset (see Similarity).
 
@@ -68,6 +68,20 @@ T2T_chrM recalls (t2t / hg38): RBFOX2 0.876 / 0.903, CELF1 0.869 / 0.861, DKC1 0
 - "Same window" is the floor: identical sequence and background, with counts that differ slightly, near the threshold. That is 3–4% of windows (RBFOX2, CELF1) and 4–7% (DKC1).
 - With the same gene models on both genomes, similarity would be about 0.96 (RBFOX2/CELF1) and 0.93 (DKC1). With RefSeq on T2T and GENCODE on hg38, it stays at 0.83–0.88.
 
+## Annotation pairings (2026-12-16)
+To separate the annotation from the genome, every pairing below uses T2T+chrM with the chrY PARs hard-masked (`tools/t2t/build_maskY.sh`). That matches the GRCh38 no-alt analysis set the hg38 runs use: unmasked, PAR reads split between chrX and chrY, and DKC1 lost 21 of 28 PAR windows. hg38 RefSeq and T2T GENCODE runs reuse existing BAMs (hard-linked) and recompute from `partition_bam_reads`.
+
+| hg38 annotation | T2T annotation | RBFOX2 | CELF1 | DKC1 |
+|---|---|---|---|---|
+| GENCODE (skipper 2.0.0 `gencode.v40.filtered`) | RefSeq RS_2026_11 (current) | 0.877 | 0.862 | 0.827 |
+| RefSeq RS_2026_11, same converter (`build_hg38_refseq.sh`) | RefSeq RS_2026_11 | 0.904 | 0.869 | 0.848 |
+| GENCODE | GENCODE lifted with Liftoff (`build_gencode_liftoff.sh`) | **0.919** | **0.894** | **0.892** |
+
+DKC1 reproducible snoRNA/scaRNA windows: 424 / 420 (GENCODE / RefSeq T2T), 418 / 420 (RefSeq / RefSeq), 424 / 423 (GENCODE / GENCODE).
+
+- **RefSeq vs RefSeq** still differs in gene models: NCBI annotates each assembly separately. Example: CYKILR is a 52-kb, 6-transcript lncRNA on GRCh38 but a partial 2.8-kb, single-transcript gene on T2T; that alone accounts for 363 CELF1 hg38-only windows.
+- **GENCODE vs GENCODE** (Liftoff; 353 of ~58k genes unmapped; 15.88M windows vs 15.92M on hg38) removes most partition differences. CELF1 windows with no counterpart: 1,337 → 324 (hg38-only), 1,649 → 190 (T2T-only). What's left is mostly the same window called on one genome and not the other (CELF1 1,282 hg38-only, 917 T2T-only; RBFOX2 402 / 231; DKC1 53 / 66). That includes threshold noise, mapping differences from the assemblies themselves, and the STAR junction database (T2T BAMs use RefSeq junctions; hg38 uses GENCODE v40).
+
 ## Runs
 | label | genome / annotation / blacklist | workdir |
 |---|---|---|
@@ -76,8 +90,11 @@ T2T_chrM recalls (t2t / hg38): RBFOX2 0.876 / 0.903, CELF1 0.869 / 0.861, DKC1 0
 | T2T | CHM13v2.0, RefSeq best transcript, no blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_test/` |
 | T2T_bl | as above + T2T blacklist; rerun from `call_enriched_windows` | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_bl/` |
 | T2T_chrM | CHM13v2.0 + chrM (rCRS), RefSeq best transcript, T2T blacklist (containment) | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_chrM/` |
+| T2T_maskY | as T2T_chrM, chrY PARs masked | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_maskY/` |
+| T2T_gencode | T2T_maskY BAMs, GENCODE v40 filtered lifted (Liftoff) + its T2T blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_t2t_gencode/` |
+| hg38_refseq | hg38_rDNAbl BAMs, RefSeq RS_2026_11 (same converter) + ENCODE3-containment/rDNA blacklist | `/tscc/lustre/ddn/scratch/bay001/skipper_hg38_refseq/` |
 
-All use `main` + #71 code. Configs are in `tools/t2t/test_configs/{.,hg38_filtered,hg38_filtered_rDNAbl,t2t_bl,t2t_chrM}/`. The T2T_bl runs used earlier versions of the ENCODE3 rule (RBFOX2/CELF1 ≥50% of the lifted entry, DKC1 ≥60% of the window); T2T_chrM uses containment. `run_homer` fails in every run on this cluster (#72).
+All use `main` + #71 code. Configs are in `tools/t2t/test_configs/{.,hg38_filtered,hg38_filtered_rDNAbl,t2t_bl,t2t_chrM,t2t_maskY,t2t_gencode,hg38_refseq}/`. The T2T_bl runs used earlier versions of the ENCODE3 rule (RBFOX2/CELF1 ≥50% of the lifted entry, DKC1 ≥60% of the window); T2T_chrM uses containment. `run_homer` fails in every run on this cluster (#72).
 
 ## Reproducible windows
 Blacklisted runs. Tables for the unblacklisted runs (hg38_filtered, T2T) are in this file's git history (commit c3944de).
