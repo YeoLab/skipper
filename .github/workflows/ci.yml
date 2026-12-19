@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Builds the job graph on placeholder inputs and lints it, for single-end (ENCODE4)
+  # and paired-end (ENCODE3). Nothing is executed: a full run needs the human genome.
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        protocol: [ENCODE4, ENCODE3]
+    env:
+      PROTOCOL: ${{ matrix.protocol }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - name: Install Snakemake (the version the README installs)
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" "snakemake==9.12.0" pandas
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Write placeholder inputs and config
+        run: python tests/ci/make_smoke_inputs.py "$RUNNER_TEMP/smoke" --protocol "$PROTOCOL"
+      - name: Dry-run
+        run: snakemake -s Skipper.py --configfile "$RUNNER_TEMP/smoke/config.yaml" --dry-run --cores 1
+      - name: Lint (fails only on findings beyond the baseline)
+        run: bash tests/ci/lint_ratchet.sh "$RUNNER_TEMP/smoke/config.yaml" "tests/ci/lint_baseline.$PROTOCOL"
+
+  workflow-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - name: zizmor (GitHub Actions static analysis)
+        run: uvx zizmor --min-severity medium .github/workflows
